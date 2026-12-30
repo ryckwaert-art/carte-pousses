@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Carte des pousses</title>
 <meta name="description" content="Chances de pousse des champignons en France métropolitaine.">
-<meta name="theme-color" content="#5A6B3A">
+<meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -111,7 +111,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ochre);outline-
 .photo figcaption a{color:inherit}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin:0 4px 4px 0;color:var(--muted)}
 .legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:8px}
-.ramp{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#F2E6A0,#E3A63A,#C4572A,#7A1E3A)}
+.ramp{flex:1;height:10px;border-radius:0;background:linear-gradient(90deg,#E4E1DA,#F2D9CF,#EBB7A3,#DE8A6C,#C4553A,#A3301E,#6A170E)}
+.ichip{display:inline-block;padding:2px 6px;font-size:11.5px;font-weight:700;line-height:1.3;border:1px solid #111;white-space:nowrap}
+details.why summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details.why p{margin:4px 0}
 .fine{font-size:14px}
 .fine p{margin:6px 0}
 .fine ol{padding-left:20px;margin:6px 0;color:var(--muted);font-size:13px}
@@ -472,6 +475,17 @@ body.hiking #tabbar{display:none}
   body.hiking .leaflet-bottom{bottom:150px}
   #panel.closed{transform:translateY(calc(100% + var(--tabh)))}
 }
+.pcred{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:4px;padding:0;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 11px/1 ui-monospace,monospace;cursor:pointer;vertical-align:middle}
+.pcredt{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+/* ===== Style Unigrid (v44) : fond clair, bandeau noir, angles droits, filets fins ===== */
+:root:not([data-theme="dark"]){--paper:#FAFAF7;--panel:#FAFAF7;--ink:#111;--muted:#555;--line:#D4D4CC;--moss:#111;--moss-soft:#ECEBE4;--ochre:#8A5A12;color-scheme:light}
+*,*::before,*::after{border-radius:0!important}
+#panel{box-shadow:none!important;border-color:#111}
+.vhead{background:#111;color:#FAFAF7;margin:-22px -22px 14px;padding:16px 22px 14px;align-items:center}
+.vhead h1{color:#FAFAF7;font-weight:800;letter-spacing:-.5px}
+.vhead .sub{color:#D6D6CF}
+.vhead .pill{background:transparent;color:#FAFAF7;border:1px solid #FAFAF7}
+@media (max-width:760px){ .vhead{margin:0 -16px 12px;padding:14px 16px 12px} }
 </style>
 </head>
 <body>
@@ -618,6 +632,8 @@ body.hiking #tabbar{display:none}
     <h3>D’où vient la météo</h3>
     <p>Pluie, températures, humidité de l’air et évaporation viennent des modèles de Météo-France, AROME puis ARPÈGE, servis par Open-Meteo ; l’onglet Météo utilise en plus AROME France HD, le plus fin (maille d’environ 1 km), pour les prochaines heures. L’humidité et la température du sol, que Météo-France ne fournit pas par cette voie, viennent du modèle par défaut d’Open-Meteo. Ensuite, la pluie des jours passés est remplacée, quand c’est possible, par celle mesurée aux stations Météo-France des départements voisins (données ouvertes, mises à jour avec quelques jours de retard). La mention sous les graphiques indique jusqu’à quelle date la pluie est mesurée.</p>
     <p>Les seuils de chaque espèce sont des valeurs de départ, en partie tirées des études ci-dessous, en partie de l’expérience courante. Ils sont à recaler avec vos observations.</p>
+    <h3>Crédits photos</h3>
+    <p>Photos choisies sur Wikimedia Commons : cèpe de Bordeaux et morilles, Holger Krisp (CC BY 3.0) ; girolle, Andreas Kunze (CC BY-SA 3.0). Les autres espèces : photo de l’article Wikipédia, crédits sur la page de l’image.</p>
     <h3>Sources</h3>
     <ol>
       <li>Brejon Lamartinière &amp; Hoffman, cèpe de Bordeaux et déclencheurs météo, bioRxiv, 2026.</li>
@@ -1297,6 +1313,22 @@ async function fetchBuf(url, timeout=60000){
   try{ const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw new Error("HTTP " + r.status); return await r.arrayBuffer(); }
   finally{ clearTimeout(t); }
 }
+/* Indice de pousse, de 1 à 89 : 99 × R / (R + 1), R = trouvailles attendues par rapport à la moyenne (lieu du secteur × jour de la saison).
+   50 = moyenne. Plafond 79 sans spot vérifié à moins de 250 m, 89 au plus (plus grand écart réellement mesuré : environ 9 fois). */
+const IDX_LEVELS = [[1,"Non favorable","#E4E1DA","#111"],[20,"Très peu favorable","#F2D9CF","#111"],[33,"Peu favorable","#EBB7A3","#111"],[50,"Assez favorable","#DE8A6C","#111"],[59,"Favorable","#C4553A","#FFF"],[71,"Très favorable","#A3301E","#FFF"],[80,"Pleine saison","#6A170E","#FFF"]];
+function rLieu(r){ if(!r || !r.t) return 1; const pr=r.t.proof; if(pr && pr.v>=0.5) return 10; if(pr && pr.v>0) return 3; const v=r.t.lieu; return v<=0 ? 0 : v>=0.8 ? 1.5 : v>=0.6 ? 1.25 : v>=0.4 ? 1 : v>=0.2 ? 0.6 : 0.5; }
+function rMoment(r){ if(!r || !r.m) return 1; if(r.m.ml) return r.m.ml.rc; const m=clamp(r.m.moment,0,0.99); return m/(1-m); }
+function cellIdx(r){
+  if(!r || !r.t || r.score<=0) return {v:1, R:0, rl:0, rm:rMoment(r)};
+  const rl=rLieu(r), rm=rMoment(r), R=rl*rm, verified=!!(r.t.proof && r.t.proof.v>=0.5);
+  return {v: Math.max(1, Math.min(verified?89:79, Math.round(99*R/(R+1)))), R, rl, rm};
+}
+const idxLevel = v => { let l=IDX_LEVELS[0]; for(const x of IDX_LEVELS) if(v>=x[0]) l=x; return l; };
+const idxLabel = v => { const l=idxLevel(v); return l[0]===80 && S.mode==="terrain" ? "Terrain idéal" : l[1]; };
+const idxChip = v => { const l=idxLevel(v); return `<span class="ichip" style="background:${l[2]};color:${l[3]}" title="Indice ${v} sur 89">${idxLabel(v)}</span>`; };
+const fmtR = R => R>=1 ? `environ ${fmt(R,1)} fois plus de trouvailles que la moyenne` : R>0 ? `environ ${fmt(1/R,1)} fois moins de trouvailles que la moyenne` : "aucune chance mesurable";
+function idxColor(v){ const st=[[1,[228,225,218]],[20,[242,217,207]],[33,[235,183,163]],[50,[222,138,108]],[59,[196,85,58]],[71,[163,48,30]],[89,[106,23,14]]];
+  for(let i=1;i<st.length;i++) if(v<=st[i][0]){ const [a,ca]=st[i-1],[b,cb]=st[i],t=(v-a)/(b-a); return ca.map((x,k)=>Math.round(x+(cb[k]-x)*t)); } return st[st.length-1][1]; }
 function rampColor(v){
   const st = [[0,[242,230,160]],[0.35,[227,166,58]],[0.65,[196,87,42]],[1,[122,30,58]]];
   v = clamp(v,0,1);
@@ -3301,7 +3333,7 @@ let zoneHeat = null;
 function drawGrid(g, which){
   const {cells,rows,cols,b} = g, stats=currentStats(), month=monthOfDay();
   const fl = followed(), list = SPECIES.filter(s=>fl.includes(s.id));
-  const per={}; SPECIES.forEach(s=>per[s.id]={good:0,goodL:0,max:0,vals:[]});
+  const per={}; SPECIES.forEach(s=>per[s.id]={good:0,goodL:0,max:0,vals:[],iv:[]});
   const cv=document.createElement("canvas"); cv.width=cols; cv.height=rows;
   const ctx=cv.getContext("2d"), img=ctx.createImageData(cols,rows);
   let shown=0;
@@ -3310,16 +3342,19 @@ function drawGrid(g, which){
     if(S.land==="public" && c.pub!==1) continue;
     if(!accessOk(c)) continue;
     shown++;
-    const w = cellWx(c, stats); let best=0;
+    const w = cellWx(c, stats); let best=0, bestI=1;
     for(const sp of SPECIES){
-      const sc = scoreCell(sp,c,stats,month,w), v = sc.score;
+      const sc = scoreCell(sp,c,stats,month,w), v = sc.score, iv = cellIdx(sc).v;
+      per[sp.id].iv.push(iv);
+      if(list.includes(sp) && iv>bestI) bestI=iv;
       if(sc.t && sc.t.lieu>=0.5) per[sp.id].goodL++;
       if(v>=0.5) per[sp.id].good++; if(v>per[sp.id].max) per[sp.id].max=v; per[sp.id].vals.push(v);
       if(list.includes(sp) && v>best) best=v;
     }
     c.score=best;
     const px=((rows-1-c.r)*cols+c.c)*4;
-    if(best>=0.06){ const [R,G,B]=rampColor(best); img.data[px]=R; img.data[px+1]=G; img.data[px+2]=B; img.data[px+3]=Math.round(255*(0.2+0.6*best)); }
+    c.idx=bestI;
+    if(best>0 && bestI>=20){ const [R,G,B]=idxColor(bestI); img.data[px]=R; img.data[px+1]=G; img.data[px+2]=B; img.data[px+3]=Math.round(255*Math.min(0.85, 0.25+0.6*(bestI-20)/69)); }
   }
   ctx.putImageData(img,0,0);
   const op = Number($("#heatop").value);
@@ -3413,17 +3448,17 @@ map.on("click", e=>{
   }
   html+=`</table>`;
   if(ranked.length){
-    html += ranked.map(([sp,r])=>{ const sel=S.species.includes(sp.id); return `<div class="rk${sel?" sel":""}"><b class="splink" data-sp="${sp.id}" role="button" tabindex="0">${esc(sp.nom)}</b><div class="bar"><span style="width:${Math.round(r.score*100)}%"></span></div><span>${pct(r.score)}</span></div>`; }).join("");
+    html += ranked.map(([sp,r])=>{ const sel=S.species.includes(sp.id); return `<div class="rk${sel?" sel":""}"><b class="splink" data-sp="${sp.id}" role="button" tabindex="0">${esc(sp.nom)}</b><div class="bar"><span style="width:${Math.round(cellIdx(r).v/89*100)}%;background:${idxLevel(cellIdx(r).v)[2]}"></span></div><span>${idxChip(cellIdx(r).v)}</span></div>`; }).join("");
     if(chosen.length && others.length){ const first = `<div class="rk"><b class="splink" data-sp="${others[0][0].id}"`; html = html.replace(first, `<p class="why" style="margin:6px 0 2px">Autres espèces possibles ici :</p>` + first); }
     const [sp0,r0]=ranked[0];
     let why=`Pour ${esc(sp0.nom)} — Lieu ${pct(r0.t.lieu)}${r0.m?`, Moment ${pct(r0.m.moment)}`:""}. Habitat ${pct(r0.t.habitat)} (hôte ${pct(r0.t.host)}, sol ${pct(r0.t.soil)}, altitude ${pct(r0.t.alt)}), microclimat ×${fmt(r0.t.micro,2)}, état de la forêt ×${fmt(r0.t.struct*r0.fire,2)}${r0.t.proof&&r0.t.proof.v?`, preuve : ${r0.t.proof.kind==="carnet"?"trouvaille de votre Carnet":"observation GBIF"} à ${fmt(Math.round(r0.t.proof.d/10)*10)} m`:""}`;
     if(r0.m) why+=`, saison ${pct(r0.m.season)}, eau ${pct(r0.m.water)}, température ${pct(r0.m.temp)}, air ${pct(r0.m.air)}${r0.m.frost<1?", gel récent":""}${r0.m.shock>1?", refroidissement du sol":""}`;
     const fac = [["l’arbre hôte",r0.t.host],["le sol",r0.t.soil],["l’altitude",r0.t.alt]].concat(r0.m?[["la saison",r0.m.season],["l’eau",r0.m.water],["la température",r0.m.temp],["la sécheresse des derniers mois",r0.m.legacy]]:[]).concat(r0.fire<1?[["un incendie ou une coupe récente",r0.fire]]:[]).concat(r0.t.twi!=null&&r0.t.twi<1?[["un relief qui s’assèche vite",r0.t.twi]]:[]).sort((a,b2)=>a[1]-b2[1])[0];
-    const verdict = r0.score>=0.75?"très favorable":r0.score>=0.5?"favorable":r0.score>=0.25?"possible":"peu probable";
-    html += `<p class="why"><b>${esc(sp0.nom)} : ${verdict}.</b>${fac && fac[1]<0.8 ? ` Ce qui limite le plus ici : ${fac[0]} (${pct(fac[1])}).` : " Aucun facteur nettement limitant."}</p>`;
+    const ix0 = cellIdx(r0), verdict = idxLabel(ix0.v).toLowerCase();
+    html += `<p class="why"><b>${esc(sp0.nom)} : ${verdict}.</b>${fac && fac[1]<0.8 ? ` Ce qui limite le plus ici : ${fac[0]}.` : " Aucun facteur nettement limitant."}</p>`;
+    html += `<details class="why"><summary>Les chiffres derrière ce résultat</summary><p>Indice ${ix0.v} sur 89 : ${fmtR(ix0.R)} (lieu ×${fmt(ix0.rl,2)}${r0.m?`, jour ×${fmt(ix0.rm,2)}`:""}). 50 = situation moyenne ; « pleine saison » (80 et plus) seulement avec un spot vérifié à moins de 250 m.</p><p>${why}.</p></details>`;
     html += `<p class="why">Ce lieu : ${lieuRatio(r0)}.</p>`;
     if(r0.m && r0.m.ml) html += `<p class="why">Ce jour : ${r0.m.ml.rc>=1 ? `environ ${fmt(r0.m.ml.rc,1)} fois plus de chances qu’un jour moyen de la saison` : `environ ${fmt(1/r0.m.ml.rc,1)} fois moins de chances qu’un jour moyen de la saison`} (algorithme appris sur 16 442 trouvailles datées de toute la France).</p>`;
-    html += `<p class="why">${why}.</p>`;
   } else if(!built) html+=`<p>Aucune espèce de la liste ne trouve ici de conditions favorables${S.mode==="meteo"?" pour ce jour":""}.</p>`;
   html+=`</div>`;
   // Les champignons d’abord, le détail du terrain ensuite
@@ -3485,10 +3520,21 @@ async function wikiSummary(lang, title){
   const js = await r.json();
   return (js && js.thumbnail && js.thumbnail.source) ? {src: js.thumbnail.source, page: js.content_urls && js.content_urls.mobile ? js.content_urls.mobile.page : (js.content_urls && js.content_urls.desktop ? js.content_urls.desktop.page : ""), lang} : null;
 }
+/* Photos choisies à la main (Wikimedia Commons, labellisées « Quality image » ou « Featured picture », licences compatibles avec un usage commercial) */
+const CURATED = {
+  "Boletus edulis": {f:"(Gemeine Steinpilz) Boletus edulis.jpg", a:"Holger Krisp", l:"CC BY 3.0"},
+  "Cantharellus cibarius": {f:"2007-07-14 Cantharellus cibarius.jpg", a:"Andreas Kunze", l:"CC BY-SA 3.0"},
+  "Morchella": {f:"Speise Morchel Morchella esculenta.jpg", a:"Holger Krisp", l:"CC BY 3.0"}
+};
+const credBtn = txt => `<button type="button" class="pcred" aria-label="Crédit photo">i</button><span class="pcredt" hidden>${txt}</span>`;
+document.addEventListener("click", e=>{ const b=e.target.closest && e.target.closest(".pcred"); if(b){ const t=b.nextElementSibling; if(t) t.hidden=!t.hidden; } });
 async function loadPhoto(fig){
   if(!fig || fig.dataset.done) return; fig.dataset.done = "1";
   const latin = fig.dataset.latin.replace(/\s+spp\.?$/,""), nom = fig.dataset.nom;
   fig.innerHTML = '<figcaption>Recherche d’une photo…</figcaption>';
+  const cur = CURATED[latin] || CURATED[latin.split(" ")[0]];
+  if(cur){ const page="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(cur.f.replace(/ /g,"_"));
+    fig.innerHTML = `<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(cur.f)}?width=640" alt="Photo de ${esc(nom)}" loading="lazy"><figcaption>Une photo ne suffit jamais à identifier un champignon. ${credBtn(`Photo ${esc(cur.a)}, ${esc(cur.l)}, <a href="${page}" target="_blank" rel="noopener">Wikimedia Commons</a>`)}</figcaption>`; return; }
   let res = photoCache[latin];
   if(res === undefined){
     res = null;
@@ -3496,7 +3542,7 @@ async function loadPhoto(fig){
     photoCache[latin] = res;
   }
   if(!res){ fig.innerHTML = '<figcaption>Pas de photo disponible hors connexion ou sur Wikipédia.</figcaption>'; return; }
-  fig.innerHTML = `<img src="${esc(res.src)}" alt="Photo de ${esc(nom)}" loading="lazy"><figcaption>Photo : Wikipédia${res.page?` (<a href="${esc(res.page)}" target="_blank" rel="noopener">voir la page</a>)`:""}. Une photo ne suffit jamais à identifier un champignon.</figcaption>`;
+  fig.innerHTML = `<img src="${esc(res.src)}" alt="Photo de ${esc(nom)}" loading="lazy"><figcaption>Une photo ne suffit jamais à identifier un champignon. ${credBtn(`Photo : Wikipédia${res.page?` (<a href="${esc(res.page)}" target="_blank" rel="noopener">voir la page et ses crédits</a>)`:""}`)}</figcaption>`;
 }
 function updateSpeciesBars(per,total){
   // Indice de chance pour la zone : moyenne des 10 % de meilleures mailles, plus la part de zone favorable
@@ -3505,26 +3551,25 @@ function updateSpeciesBars(per,total){
     const p=per[id], v=p.vals.sort((a,b)=>b-a), n=Math.max(1,Math.ceil(v.length*0.1));
     const top = v.length ? v.slice(0,n).reduce((a,b)=>a+b,0)/n : 0;
     const share = total ? p.good/total : 0;
-    keys[id] = {k: 0.7*top + 0.3*Math.min(1, share*3), top, share, max:p.max, shareL: total ? p.goodL/total : 0};
+    const iv=p.iv.sort((a,b)=>b-a), ni=Math.max(1,Math.ceil(iv.length*0.1)), idx = iv.length ? Math.round(iv.slice(0,ni).reduce((a,b)=>a+b,0)/ni) : 1;
+    keys[id] = {k: 0.7*top + 0.3*Math.min(1, share*3), top, share, max:p.max, shareL: total ? p.goodL/total : 0, idx, imax: iv[0]||1};
   }
   S.keys = keys; setTimeout(updateSummary, 0);
   const box=$("#species"), rows=[...box.querySelectorAll(".sp[data-id]")];
   const fl = followed();
-  rows.sort((a,b)=>(fl.includes(b.dataset.id)-fl.includes(a.dataset.id)) || (fl.includes(a.dataset.id) ? keys[b.dataset.id].k-keys[a.dataset.id].k : prio(a.dataset.id)-prio(b.dataset.id)));
+  rows.sort((a,b)=>(fl.includes(b.dataset.id)-fl.includes(a.dataset.id)) || (fl.includes(a.dataset.id) ? keys[b.dataset.id].idx-keys[a.dataset.id].idx : prio(a.dataset.id)-prio(b.dataset.id)));
   rows.forEach(d=>{
     const q=keys[d.dataset.id];
-    d.querySelector(".bar span").style.width=Math.round(q.k*100)+"%";
-    d.querySelector(".rank small").textContent = q.k>=0.02 ? pct(q.k) : "—";
+    d.querySelector(".bar span").style.width=Math.round(q.idx/89*100)+"%"; d.querySelector(".bar span").style.background=idxLevel(q.idx)[2];
+    d.querySelector(".rank small").innerHTML = idxChip(q.idx);
     const u = USUAL_SHARE[d.dataset.id];
-    d.querySelector(".rank").title=`Meilleurs coins : ${pct(q.top)} de chance ; ${fmt(100*q.share,1)} % de la zone avec une chance forte ; maximum ${pct(q.max)}`
+    d.querySelector(".rank").title=`Indice ${q.idx} sur 89 dans les meilleurs coins de la zone (maximum ${q.imax})`
       + (u!=null ? `. Terrain favorable sur ${fmt(100*q.shareL)} % de la zone, contre ${fmt(100*u)} % d’habitude là où l’espèce est connue` : "");
-    let rel=d.querySelector(".usual"); if(!rel){ rel=document.createElement("p"); rel.className="usual"; d.appendChild(rel); }
-    rel.textContent = (u!=null && total) ? `Terrain favorable : ${fmt(100*q.shareL)} % de la zone (d’habitude ${fmt(100*u)} %)${q.shareL>=1.5*u?" : mieux que d’habitude":q.shareL<=u/1.5?" : moins bien que d’habitude":""}` : "";
-    d.classList.toggle("unlikely", q.k<0.05);
+    d.classList.toggle("unlikely", q.idx<20);
     box.appendChild(d);
   });
   const lbl = S.species==="all" ? "" : "";
-  $("#sporder").textContent = `Classées de la plus probable à la moins probable dans la zone analysée${S.mode==="meteo"?" pour le jour choisi":", d’après le terrain seul"}${S.land!=="tous"?", en forêt publique":""}${S.access==="proche"&&S.pathsOk?", à moins de 300 m d’un chemin":""}. Le pourcentage résume les chances dans les meilleurs coins.`;
+  $("#sporder").textContent = `Classées de la plus probable à la moins probable dans la zone analysée${S.mode==="meteo"?" pour le jour choisi":", d’après le terrain seul"}${S.land!=="tous"?", en forêt publique":""}${S.access==="proche"&&S.pathsOk?", à moins de 300 m d’un chemin":""}. L’indice résume les chances dans les meilleurs coins ; les chiffres détaillés sont dans la fenêtre au clic sur la carte.`;
 }
 
 /* ============================================================
@@ -4259,10 +4304,10 @@ function updateSummary(){
     box.innerHTML = `<p class="hint">${names.length ? `Tu cherches : <b>${esc(names.join(", "))}</b>. ` : S.allMode===true ? "Tous les champignons sont suivis. " : S.allMode ? "Les espèces phares sont suivies. " : ""}Zoome sur un coin (15 km de côté au plus), puis touche l’amanite « Scan ».</p>`;
   } else {
     const chosen = S.species.filter(id=>keys[id]);
-    const others = Object.keys(keys).filter(id=>!chosen.includes(id)).sort((a,b)=>keys[b].k-keys[a].k);
+    const fl = followed(), others = Object.keys(keys).filter(id=>!chosen.includes(id) && fl.includes(id)).sort((a,b)=>keys[b].idx-keys[a].idx);
     const ids = chosen.concat(others).slice(0, Math.max(3, chosen.length));
     box.innerHTML = ids.map(id=>{ const sp=spById(id), q=keys[id], sel=chosen.includes(id);
-      return `<div class="row${sel?"":" oth"}"><b class="${sel?"":"oth"}" data-guide="${id}" role="button" tabindex="0">${esc(sp?sp.nom:id)}</b><div class="track"><span style="width:${Math.round(q.k*100)}%"></span></div><em>${q.k>=0.02?pct(q.k):"—"}</em></div>`; }).join("")
+      return `<div class="row${sel?"":" oth"}"><b class="${sel?"":"oth"}" data-guide="${id}" role="button" tabindex="0">${esc(sp?sp.nom:id)}</b><div class="track"><span style="width:${Math.round(q.idx/89*100)}%;background:${idxLevel(q.idx)[2]}"></span></div><em>${idxChip(q.idx)}</em></div>`; }).join("")
       + (chosen.length ? "" : `<p class="hint" style="font-size:12.5px">Les plus probables ici. Choisis tes champignons avec « Mes champignons ».</p>`);
   }
   updateChips();
@@ -4323,7 +4368,7 @@ function catItems(){
 }
 function catRow(sp){
   const k = S.keys && S.keys[sp.id];
-  return `<button type="button" class="cat-it" data-guide="${sp.id}"><span class="thumb" data-latin="${esc(sp.latin)}" data-nom="${esc(sp.nom)}">${shapeSVG(sp.forme||"lames", sp.col||"#B9A27E", 40)}</span><span><b>${esc(sp.nom)}</b><i>${esc(sp.latin)}</i></span>${k && k.k>=0.05 ? `<span class="badge pct" title="Chance dans la zone scannée">${pct(k.k)}</span>` : badgeOf(sp)}</button>`;
+  return `<button type="button" class="cat-it" data-guide="${sp.id}"><span class="thumb" data-latin="${esc(sp.latin)}" data-nom="${esc(sp.nom)}">${shapeSVG(sp.forme||"lames", sp.col||"#B9A27E", 40)}</span><span><b>${esc(sp.nom)}</b><i>${esc(sp.latin)}</i></span>${k && k.idx>=20 ? `<span class="badge" title="Dans la zone scannée">${idxChip(k.idx)}</span>` : badgeOf(sp)}</button>`;
 }
 function buildCatalog(){
   const box=$("#cat-list"); if(!box) return;
@@ -4374,7 +4419,7 @@ function openGuide(id){
   let h = `<button type="button" class="g-back" id="g-back">‹ Espèces</button>
     <div class="g-title"><div><h1>${esc(sp.nom)}</h1><i>${esc(sp.latin)}</i></div>${badgeOf(sp)}</div>
     <div class="gal" id="g-gal"><figure class="solo"><div class="ph">${shapeSVG(sp.forme||"lames", sp.col||"#B9A27E", 120)}</div><figcaption>Recherche de photos…</figcaption></figure></div>`;
-  if(k && !sp.danger) h += `<div class="g-now">${k.k>=0.05 ? `Dans la zone scannée : <b>${pct(k.k)}</b> de chance dans les meilleurs coins${S.mode==="meteo"?" pour le jour choisi":""}.` : `Peu de chances dans la zone scannée${S.mode==="meteo"?" pour le jour choisi":""}.`}</div>`;
+  if(k && !sp.danger) h += `<div class="g-now">${k.idx>=20 ? `Dans la zone scannée : ${idxChip(k.idx)} dans les meilleurs coins${S.mode==="meteo"?" pour le jour choisi":""}.` : `Peu de chances dans la zone scannée${S.mode==="meteo"?" pour le jour choisi":""}.`}</div>`;
   else if(sp.mois && !sp.danger) h += `<div class="g-now">${sp.mois.includes(m) ? "De saison en ce moment." : "Hors saison en ce moment."}${sp.suivi===false ? " Pas suivi par le calcul dans la région de la carte." : ""}</div>`;
   h += `<div class="g-facts">${mois?`<span>${esc(mois)}</span>`:""}${sp.alt?`<span>${fmt(sp.alt[0])} à ${fmt(sp.alt[1])} m</span>`:""}${sp.sol?`<span>sol ${esc(sp.sol)}</span>`:""}${hotes?`<span>${esc(hotes)}</span>`:""}</div>`;
   if(sp.habitat) h += `<p style="margin:0;font-size:14.5px">${esc(sp.habitat)}</p>`;
