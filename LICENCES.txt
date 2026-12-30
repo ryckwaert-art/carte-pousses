@@ -14,5 +14,5 @@ Licence SIL Open Font License 1.1 : https://openfontlicense.org
 
 Photos des fiches espèces : Wikimedia Commons, chargées à la demande, auteur et licence affichés sous chaque photo.
 
-Données affichées : IGN Géoplateforme, ONF, BRGM, ISRIC SoilGrids, Météo-France, Open-Meteo,
+Données affichées : IGN Géoplateforme, ONF, BRGM, INRAE (carte des sols de France), ISRIC SoilGrids, GBIF, Météo-France, Open-Meteo,
 OpenStreetMap et OpenTopoMap, selon leurs licences respectives (mentions en bas de la carte).

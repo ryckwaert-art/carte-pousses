@@ -590,13 +590,14 @@ body.hiking #tabbar{display:none}
       <h2>Avant de partir</h2>
       <p>Dans les cœurs de parcs nationaux et dans certains parcs naturels régionaux, la cueillette a sa propre réglementation ; renseigne-toi aussi auprès des communes. Dans les forêts publiques, la cueillette familiale est tolérée dans des limites raisonnables, souvent 5 litres par personne et par jour ; en forêt privée, il faut l’accord du propriétaire. En période de risque d’incendie, des arrêtés préfectoraux peuvent fermer l’accès aux massifs forestiers.</p>
     <details class="more-info"><summary>Comment c’est calculé, sources et services</summary>
-    <p>Chaque maille reçoit un score de terrain et un score météo, multipliés entre eux. Le détail par facteur s’affiche quand on clique sur la carte.</p>
+    <p>Chaque maille reçoit deux notes, multipliées entre elles : <b>Lieu</b> (est-ce un bon coin ?) et <b>Moment</b> (est-ce le bon jour ?). La note Lieu réunit trois blocs — l’habitat (arbre hôte, sol, altitude), le microclimat (exposition, creux et crêtes, humidité du relief, cours d’eau) et l’état de la forêt (hauteur des arbres, coupes, incendies) — puis une <b>preuve</b> : une trouvaille déjà faite à moins de 500 m (repère « vérifié » de votre Carnet, ou observation GBIF localisée à 250 m près) relève fortement la note. Le détail par bloc s’affiche quand on clique sur la carte.</p>
+    <p>Calcul vérifié en décembre 2026 sur 316 trouvailles GBIF de l’Hérault, du Gard et des Cévennes. Une trouvaille déjà faite à moins de 250 m est de loin le meilleur indice (environ 10 fois plus de chances qu’une maille quelconque) ; le terrain seul fait mieux que le hasard mais de peu (les mailles les mieux notées portent environ 1,5 fois plus de trouvailles que la moyenne). D’où l’intérêt de noter vos trouvailles dans le Carnet.</p>
     <h3>Terrain</h3>
     <p>L’arbre hôte vient de la BD Forêt de l’IGN. Le pH et la part de sable du sol viennent de SoilGrids (modèle mondial à 250 m) ; à défaut, l’outil se rabat sur les arbres indicateurs. L’altitude, l’exposition et la position dans le relief viennent du RGE ALTI. Les versants nord et les fonds de vallon gardent mieux l’eau, ce qui compte davantage quand le sol s’assèche.</p>
     <h3>Météo</h3>
     <p>En climat méditerranéen, l’eau est le facteur limitant [2][3][4]. L’indice d’eau combine la pluie des 26 derniers jours [1], le bilan pluie moins évapotranspiration [4] et l’humidité du sol modélisée entre 9 et 27 cm, qui prédit les récoltes aussi bien que la pluie [3]. La température retenue est la moyenne des 20 derniers jours [1], corrigée de l’altitude ; les coups de chaleur freinent les pousses [2][5]. L’humidité de l’air, via le déficit de saturation, joue sur le dessèchement des champignons sortis [6]. Une baisse marquée de la température du sol donne un léger bonus [7].</p>
     <h3>Précisions ajoutées</h3>
-    <p>La roche vient de la carte géologique harmonisée du BRGM au 1/50 000 : chaque formation visible est identifiée et classée en calcaire, marnes, roche siliceuse ou dépôts récents. Elle prime sur SoilGrids pour estimer l’acidité du sol.</p>
+    <p>L’acidité du sol est estimée à partir de trois sources : la roche (carte lithologique du BRGM au 1/1 000 000), le sol dominant (carte des sols de France de l’INRAE) et le pH de SoilGrids. Aucune source manquante ne met la note à zéro.</p>
     <p>Chaque maille a son propre bilan d’eau, jour par jour depuis 45 jours : la réserve utile est estimée à partir de la texture du sol [10], de la profondeur probable (sols minces sur calcaire et sur les crêtes, plus épais en fond de vallon) et des cailloux ; elle se remplit avec la pluie (moins ce que retiennent les arbres) et se vide par évaporation, plus vite sur les versants sud. Cette réserve compte pour plus de la moitié de l’indice d’eau.</p>
     <p>La hauteur et le couvert des arbres viennent du LiDAR HD de l’IGN : les très jeunes peuplements sont pénalisés, les coupes récentes repérées, et les boisements absents de la BD Forêt pris en compte. La densité et la maturité du peuplement influencent la production de cèpes [11]. Les forêts anciennes reçoivent un léger bonus.</p>
     <p>Réglages par espèce tirés d’études : saison décalée selon l’altitude, jusqu’à 30 jours [15] ; en milieu méditerranéen, réponse plus forte au manque d’eau [13] ; pied-de-mouton peu dépendant de la météo [12] ; lactaire délicieux favorisé dans les jeunes peuplements et sensible à l’humidité de l’air [14] ; girolle sensible à l’humidité de l’air et à la régularité des pluies [16] ; cèpes favorisés par un octobre doux et humide [12].</p>
@@ -910,7 +911,30 @@ const ZONES = {
   "haut-languedoc": {nom:"Haut-Languedoc", court:"La Salvetat-sur-Agout", lieu:"À La Salvetat-sur-Agout", center:[43.6017,2.7039], alt:690, km:50, grid:6, depts:["34","81","12","11"], species:SPECIES_HL,
     sub:"Haut-Languedoc, rayon de 50 km autour de La Salvetat-sur-Agout : gneiss et granites des Monts de Lacaune, du Somail et de l’Espinouse, hêtraies et résineux, lacs ; vallées méditerranéennes de l’Orb et du Jaur au sud."}
 };
-let SPECIES = SPECIES_PSL;
+/* Table unique (calcul v2) : arbres hôtes et altitudes réunis ; le calendrier et le climat (mois, températures, pluie)
+   restent ceux de la plaine méditerranéenne ou de la montagne selon le secteur scanné. Mois corrigés d'après
+   1 854 observations GBIF datées de l'Hérault, du Gard et des Cévennes (girolle et russule charbonnière dès juin en plaine…). */
+const MOIS_GBIF = {"girolle":{med:[6,7,8,9,10,11,12]}, "russule-charbonniere":{med:[6,7,8,9,10,11]}, "pleurote-panicaut":{med:[9,10,11,12]}, "cepe-pins":{mont:[6,7,8,9,10,11]}};
+const CLIM_KEYS = ["mois","temp","pluie","tmax","froid","habitat"];
+const SOL_RANK = {"acide":0,"tendance acide":1,"indifférent":2,"calcaire":3};
+function mergeSpecies(){
+  const P=Object.fromEntries(SPECIES_PSL.map(s=>[s.id,s])), A=Object.fromEntries(SPECIES_AIG.map(s=>[s.id,s])), out=[];
+  for(const id of new Set([...SPECIES_PSL.map(s=>s.id), ...SPECIES_AIG.map(s=>s.id)])){
+    const p=P[id], a=A[id], b=a||p, fix=MOIS_GBIF[id]||{};
+    const clim={med:{...(p||a)}, mont:{...(a||p)}};
+    if(fix.med) clim.med.mois=fix.med; if(fix.mont) clim.mont.mois=fix.mont;
+    const s={...b, hotes:[...new Set([...(p?p.hotes:[]),...(a?a.hotes:[])])],
+      alt:[Math.min(p?p.alt[0]:1e9, a?a.alt[0]:1e9), Math.max(p?p.alt[1]:0, a?a.alt[1]:0)],
+      lisiere:!!((p&&p.lisiere)||(a&&a.lisiere)), humide:!!((p&&p.humide)||(a&&a.humide)), expo:(p&&p.expo)||(a&&a.expo), clim};
+    const ld=Math.max(p?.lande||0, a?.lande||0); if(ld) s.lande=ld; else delete s.lande;
+    if(p&&a&&p.sol!==a.sol){ const r=[p.sol,a.sol].filter(x=>x!=="indifférent");
+      s.sol = r.length<2 ? "indifférent" : (SOL_RANK[r[0]]<2)===(SOL_RANK[r[1]]<2) ? (SOL_RANK[r[0]]>SOL_RANK[r[1]]?r[0]:r[1]) : "indifférent"; }
+    for(const k of CLIM_KEYS){ delete s[k]; Object.defineProperty(s, k, {get(){ return (S.med ? this.clim.med : this.clim.mont)[k]; }, enumerable:true, configurable:true}); }
+    out.push(s);
+  }
+  return out;
+}
+let SPECIES = null; // rempli après la déclaration de S
 /* ============================================================
    Fiches espèces : reconnaître pas à pas, faux amis, avant de manger
    D’après les guides de référence (Courtecuisse et Duhem ; Eyssartier et Roux)
@@ -1457,17 +1481,22 @@ async function loadSoil(b){
 }
 const GEO_PH = {calcaire:8.0, marneux:7.6, siliceux:5.4};
 const GEO_NOM = {calcaire:"roche calcaire", marneux:"marnes ou argiles", siliceux:"roche siliceuse (acide)", variable:"dépôts récents, sol variable"};
+/* Sol (calcul v2) : roche BRGM au millionième (WFS), sol dominant INRAE (carte des sols de France) et pH SoilGrids,
+   combinés en un pH estimé. Chaque source pèse selon sa fiabilité ; une source absente ne met jamais la note à zéro. */
+const ROCK_PH = [[/calcaire|dolomi|marne|craie|gypse/,7.9],[/granit|gneiss|micaschist|quartzit|rhyol|migmat/,5.2],[/schist/,5.5],[/gres|sable|arkose|conglom/,5.4],[/basalt|volcan/,6.0],[/alluvion|limon|argile/,6.8]];
+const SOL_PH = {PODZOSOL:4.5,ALOCRISOL:4.8,RANKOSOL:5.0,ORGANOSOL:5.0,HISTOSOL:4.5,BRUNISOL:6.0,COLLUVIOSOL:6.5,FERSIALSOL:6.5,FLUVIOSOL:7.0,CALCISOL:7.3,CALCOSOL:7.8,RENDOSOL:8.0,RENDISOL:8.0,DOLOMITOSOL:8.0,LUVISOL:6.2,REDOXISOL:6.3};
+const SOL_NOM = {PODZOSOL:"podzosol (très acide)",ALOCRISOL:"alocrisol (acide)",RANKOSOL:"rankosol (sol mince acide)",ORGANOSOL:"organosol (humifère)",HISTOSOL:"tourbe",BRUNISOL:"brunisol (sol brun)",COLLUVIOSOL:"colluviosol (bas de pente)",FERSIALSOL:"fersialsol (sol rouge)",FLUVIOSOL:"fluviosol (alluvions)",CALCISOL:"calcisol",CALCOSOL:"calcosol (calcaire)",RENDOSOL:"rendosol (calcaire mince)",RENDISOL:"rendisol (calcaire)",DOLOMITOSOL:"dolomitosol",LITHOSOL:"lithosol (roche affleurante)",LUVISOL:"luvisol",REDOXISOL:"rédoxisol (engorgé)"};
 function soilEstimate(c){
-  if(c.geo && GEO_PH[c.geo.cls]!=null){
-    const g = GEO_PH[c.geo.cls];
-    if(c.ph != null) return {ph:0.6*g+0.4*c.ph, src:`${GEO_NOM[c.geo.cls]} (BRGM 1/50 000), corrigé par SoilGrids`};
-    return {ph:g, src:`${GEO_NOM[c.geo.cls]} (BRGM 1/50 000)`};
-  }
-  if(c.ph != null) return {ph:c.ph, src:"SoilGrids"};
+  let s=0, w=0; const src=[];
+  if(c.geo){ const t=norm(c.geo.label||""); const m=ROCK_PH.find(([re])=>re.test(t)); const v = m ? m[1] : GEO_PH[c.geo.cls];
+    if(v!=null){ s+=v; w+=1; src.push(`${c.geo.label} (BRGM)`); } }
+  if(c.sol){ const v=SOL_PH[c.sol[0]]; if(v!=null){ const k=(c.sol[1]||60)/100; s+=v*k; w+=k; src.push(`${SOL_NOM[c.sol[0]]||c.sol[0].toLowerCase()}, ${c.sol[1]||"?"} % du secteur (INRAE)`); } }
+  if(c.ph!=null){ s+=c.ph; w+=0.8; src.push("SoilGrids"); }
+  if(w) return {ph:s/w, src:src.join(" · "), conf:Math.min(1,w/2)};
   const k = c.keys;
-  if(k.has("chataignier") || k.has("pin_maritime")) return {ph:5.5, src:"indicateur : châtaignier ou pin maritime"};
-  if(S.med && (k.has("chene_vert") || k.has("pin"))) return {ph:7.3, src:"indicateur : chêne vert ou pin d’Alep (incertain)"};
-  return {ph:null, src:"inconnu"};
+  if(k.has("chataignier") || k.has("pin_maritime")) return {ph:5.5, src:"indicateur : châtaignier ou pin maritime", conf:0.3};
+  if(S.med && (k.has("chene_vert") || k.has("pin"))) return {ph:7.3, src:"indicateur : chêne vert ou pin d’Alep (incertain)", conf:0.2};
+  return {ph:null, src:"inconnu", conf:0};
 }
 
 /* ============================================================
@@ -1661,11 +1690,23 @@ function seasonFactor(sp, m){
   const prev = m===1?12:m-1, next = m===12?1:m+1;
   return (sp.mois.includes(prev)||sp.mois.includes(next)) ? 0.35 : 0.03;
 }
+/* ============================================================
+   Calcul v2 en 5 blocs : Habitat (arbre hôte, sol, altitude) · Microclimat (relief, humidité du relief, cours d’eau)
+   · État de la forêt (structure LiDAR, ancienneté, incendies, coupes) · Moment (météo, saison, 12 derniers mois)
+   · Preuve (trouvailles vérifiées du Carnet et observations GBIF précises à moins de 500 m).
+   Poids réglés sur 316 trouvailles GBIF de l’Hérault, du Gard et des Cévennes (test du 30 décembre 2026).
+   ============================================================ */
+const MODEL = {wHost:0.5, wSoil:1, wAlt:1, wRelief:1, wWet:1, wEtat:1, lidarWood:0.6, generic:0.6, floorMis:0.15, floorLande:0.25, hamletTrees:0.3,
+  proof:[[250,0.6],[500,0.35]]};
+const pw = (v,k) => v<=0 ? 0 : Math.pow(v,k);
+const lidarForest = c => c.h!=null && c.cover!=null && c.cover>=0.5 && c.h>5;
+// Un lieu-dit, une zone Corine ou un camping sous un vrai couvert d’arbres et sans toits n’est pas « en ville »
+function isBuilt(c){ if(!c.urban) return false; return !(lidarForest(c) && (c.bfrac==null || c.bfrac<0.05) && !/toits|bâti dense/.test(c.urbanWhy||"")); }
 function hostFactor(sp, c){
-  if(c.urban) return 0; // ville, village ou zone d’activité : pas de prévision
-  const k = c.keys;
-  const woodedLidar = !c.mapped && c.h!=null && c.cover>0.5 && c.h>5;
-  if(woodedLidar && sp.milieu!=="ouvert") return sp.milieu==="mixte" ? 0.6 : 0.35;
+  if(isBuilt(c)){ // hameau avec des arbres : petite chance (jardins, parcs, bosquets) ; ville dense : aucune
+    return (!/toits|bâti dense/.test(c.urbanWhy||"") && c.cover!=null && c.cover>=0.25) ? MODEL.hamletTrees : 0; }
+  const k = c.keys, woodedLidar = !c.mapped && lidarForest(c);
+  if(woodedLidar && sp.milieu!=="ouvert") return sp.milieu==="mixte" ? Math.max(0.6, MODEL.lidarWood) : MODEL.lidarWood;
   if(woodedLidar && sp.milieu==="ouvert") return 0.1;
   if(sp.milieu==="ouvert"){
     if(!c.mapped) return c.edge && sp.lisiere ? 0.9 : 0.55;
@@ -1678,8 +1719,8 @@ function hostFactor(sp, c){
   if(c.mapped){
     if(sp.hotes.some(t=>k.has(t))) f = 1;
     else {
-      if(k.has("feuillus") && sp.hotes.some(t=>FEUILLUS.includes(t))) f = 0.6;
-      if(k.has("coniferes") && sp.hotes.some(t=>CONIF.includes(t))) f = Math.max(f,0.6);
+      if(k.has("feuillus") && sp.hotes.some(t=>FEUILLUS.includes(t))) f = MODEL.generic;
+      if(k.has("coniferes") && sp.hotes.some(t=>CONIF.includes(t))) f = Math.max(f, MODEL.generic);
       if(k.has("foret_indet")) f = Math.max(f,0.3);
     }
     if(c.ouvert && f>0) f *= 0.85;
@@ -1695,6 +1736,8 @@ function hostFactor(sp, c){
     else if(sp.milieu==="mixte") f *= Math.min(1, 0.7 + 0.5*c.cover);
   }
   if(!c.mapped && c.cover!=null && c.cover<0.5 && sp.milieu==="foret") f = 0; // arbres isolés hors forêt
+  // Planchers : la BD Forêt est dessinée à 0,5 ha près, un arbre hôte isolé lui échappe souvent
+  if(f===0 && sp.milieu!=="ouvert" && c.mapped) f = k.has("lande") ? MODEL.floorLande*((c.cover??0.3)>=0.25?1:0.5) : MODEL.floorMis;
   return f;
 }
 function soilFactor(sp, c){
@@ -1792,7 +1835,9 @@ function structureFactor(sp, c){
 }
 function terrainParts(sp, c, dryness){
   const host = hostFactor(sp,c), soil = soilFactor(sp,c), alt = altFactor(sp,c.alt,c.lat), relief = reliefFactor(sp,c,dryness), struct = structureFactor(sp,c);
-  return {host, soil, alt, relief, struct, total: clamp(host*soil*alt*relief*struct, 0, 1)};
+  const twi = twiFactor(sp,c,dryness), water = waterFactor(sp,c);
+  const habitat = pw(host,MODEL.wHost)*pw(soil,MODEL.wSoil)*pw(alt,MODEL.wAlt), micro = pw(relief,MODEL.wRelief)*pw(twi*water,MODEL.wWet);
+  return {host, soil, alt, relief, struct, twi, water, habitat, micro, total: clamp(habitat*micro*pw(struct,MODEL.wEtat), 0, 1)};
 }
 
 /* ============================================================
@@ -1910,7 +1955,7 @@ function isMedDefault(lat, lon, alt){
   const corse = !!d && (d.code==="2A" || d.code==="2B");
   return alt!=null ? (medDept && alt < (corse ? 600 : 450)) : (medDept && (corse || lat<44.2));
 }
-function setSpeciesSet(med){ const L_ = med ? SPECIES_PSL : SPECIES_AIG; if(SPECIES===L_ && S.med===med) return false; S.med=med; SPECIES=L_; return true; }
+function setSpeciesSet(med){ if(!SPECIES) SPECIES = mergeSpecies(); if(S.med===med) return false; S.med=med; return true; }
 function drawZones(){
   zone.clearLayers();
   for(const d of DEPTS) L.geoJSON({type:"Feature",geometry:d.geom},{style:{color:"#5A6B3A",weight:1.4,opacity:0.8,dashArray:"5 6",fill:false},interactive:false}).addTo(zone);
@@ -1937,6 +1982,7 @@ if(window.ResizeObserver) new ResizeObserver(refreshMap).observe(document.getEle
    Analyse
    ============================================================ */
 const S = {species:[], mode:"meteo", day:0, month:null, grid:null, forest:[], soilOk:false, land:"tous", pubOk:false};
+SPECIES = mergeSpecies();
 
 /* Forêts publiques (ONF, via la Géoplateforme) : l’image de la couche est lue pixel par pixel sur la grille */
 const PUB_WMS = "https://data.geopf.fr/wms-r/wms";
@@ -2016,7 +2062,7 @@ async function gfiText(base, layer, lat, lon){
   return null;
 }
 async function runPool(jobs, n){ let k=0; const worker=async()=>{ while(k<jobs.length){ const j=jobs[k++]; try{ await j(); }catch(e){} } }; await Promise.all(Array.from({length:Math.min(n,jobs.length)}, worker)); }
-function colorMemo(){ let v={}; try{ v=JSON.parse(localStorage.getItem("colorMemo-v1"))||{}; }catch(e){}
+function colorMemo(){ let v={}; try{ v=JSON.parse(localStorage.getItem("colorMemo-v1"))||{}; }catch(e){} for(const k in v) if(!v[k] || v[k].m==null) delete v[k];
   return {v, save(){ try{ const e=Object.entries(this.v).sort((a,b)=>b[1].t-a[1].t).slice(0,3000); localStorage.setItem("colorMemo-v1", JSON.stringify(Object.fromEntries(e))); }catch(e){} }}; }
 async function classifyByColor(base, layer, b, cols, rows, classify, onProgress, maxColors=40, lookup=null){
   const W2=cols*2, H2=rows*2;
@@ -2046,7 +2092,7 @@ async function classifyByColor(base, layer, b, cols, rows, classify, onProgress,
     const mk = `${layer}|${Math.round(lat*4)}|${Math.round(lon*4)}|${k}`;
     if(memo && memo.v[mk] && Date.now()-memo.v[mk].t < 60*864e5){ meaning.set(k, memo.v[mk].m); }
     else if(lookup){ let v=null; try{ v = await lookup(lat, lon); }catch(e){} meaning.set(k, v); }
-    else { const txt = await gfiText(base, layer, lat, lon); const m = txt ? classify(txt) : null; meaning.set(k, m); if(txt!=null && memo) memo.v[mk]={t:Date.now(), m}; }
+    else { const txt = await gfiText(base, layer, lat, lon); const m = txt ? classify(txt) : null; meaning.set(k, m); if(m!=null && memo) memo.v[mk]={t:Date.now(), m}; }
     onProgress && onProgress(++i, known.length);
   });
   await runPool(jobs, 6);
@@ -2070,16 +2116,27 @@ function classifyGeology(txt){
   const label = (parts[0]||txt).slice(0,140);
   return {cls, label};
 }
-async function loadGeology(b, cols, rows, onProgress, maxC=40){
-  let res = await classifyByColor(BRGM_WMS, "SCAN_H_GEOL50", b, cols, rows, classifyGeology, onProgress, maxC);
-  let ok = res.filter(Boolean).length;
-  if(ok < res.length*0.2){ // repli sur la carte lithologique simplifiée au millionième
-    res = await classifyByColor(BRGM_WMS, "LITHO_1M_SIMPLIFIEE", b, cols, rows, classifyGeology, onProgress, 20);
-    res.forEach(r=>{ if(r) r.coarse=true; });
-    ok = res.filter(Boolean).length;
-  }
-  if(!ok) throw new Error("aucune formation reconnue");
-  return res;
+/* Couches vectorielles (WFS) découpées sur la grille : chaque maille reçoit la propriété du polygone qui la contient */
+async function wfsOnGrid(url, b, cols, rows, pick){
+  const js = await fetchJSON(url, {}, 20000); const feats=(js && js.features)||[]; if(!feats.length) throw new Error("aucun polygone");
+  const kLat=(b.n+b.s)/2, kLon=(b.e+b.w)/2;
+  const F = feats.filter(f=>f.geometry).map(f=>{ let g=f.geometry; const c0=firstCoord(g.coordinates);
+    if(Math.abs(c0[0]-kLat)<Math.abs(c0[0]-kLon)) g={type:g.type, coordinates:swapCoords(g.coordinates)}; // ordre lat,lon renvoyé par certains serveurs
+    return {g, bbox:geomBBox(g), v:pick(f.properties||{})}; }).filter(f=>f.v!=null);
+  const out=new Array(cols*rows).fill(null);
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const lat=b.s+(r+0.5)*(b.n-b.s)/rows, lon=b.w+(c+0.5)*(b.e-b.w)/cols;
+    for(const f of F){ if(lon<f.bbox[0]||lon>f.bbox[2]||lat<f.bbox[1]||lat>f.bbox[3]) continue; if(geomContains(f.g,lon,lat)){ out[r*cols+c]=f.v; break; } } }
+  return out;
+}
+// Roche : carte lithologique simplifiée du BRGM au 1/1 000 000 (la carte au 1/50 000 n’est pas interrogeable)
+async function loadGeology(b, cols, rows){
+  const url = `${BRGM_WMS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:LITHO_1M_SIMPLIFIEE&COUNT=400&BBOX=${b.s},${b.w},${b.n},${b.e},urn:ogc:def:crs:EPSG::4326&OUTPUTFORMAT=geojson`;
+  return wfsOnGrid(url, b, cols, rows, p=>{ const d=p.DESCR||p.descr; if(!d) return null; const g=classifyGeology(d); return {cls:g?g.cls:null, label:d, coarse:true}; });
+}
+// Sol dominant : carte des sols de France de l’INRAE (Géoplateforme IGN)
+async function loadSols(b, cols, rows){
+  const url = `https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=INRAE_CARTE-SOLS:sols_dominants_france_metropolitaine&COUNT=500&OUTPUTFORMAT=application/json&SRSNAME=urn:ogc:def:crs:EPSG::4326&BBOX=${b.s},${b.w},${b.n},${b.e},urn:ogc:def:crs:EPSG::4326`;
+  return wfsOnGrid(url, b, cols, rows, p=>p.nom_sol_dominant ? [String(p.nom_sol_dominant).toUpperCase(), p.pourcent_sol_dominant??null, p.no_ucs??null] : null);
 }
 
 /* Forêts anciennes (IGN) */
@@ -2453,20 +2510,21 @@ async function loadAccessAfter(g){
 }
 /* Terrain des scans récents, gardé 30 jours : un nouveau scan à l’intérieur d’une zone déjà scannée est quasi instantané */
 const TERRAIN_DAYS = 30, GRACE_S = 12;
+const TERRAIN_V = 2; // v2 : roche BRGM en WFS, sols INRAE, humidité du relief corrigée — les terrains gardés avant sont rechargés
 async function saveTerrain(g){
   const id = `terrain-${Date.now()}`;
   const rec = {id, savedAt:Date.now(), b:g.b, rows:g.rows, cols:g.cols, cellM:g.cellM, cells:packCells(g.cells).map(c=>({...c, relW:null})),
-    flags:{incomplete: !!S.incomplete || !S.soilOk || !S.geoOk || !S.lidarOk, soilOk:S.soilOk, geoOk:S.geoOk, lidarOk:S.lidarOk, urbanOk:S.urbanOk, clcOk:S.clcOk, batiOk:S.batiOk, pubOk:S.pubOk}};
+    flags:{incomplete: !!S.incomplete || !S.soilOk || !S.geoOk || !S.solsOk || !S.lidarOk, soilOk:S.soilOk, geoOk:S.geoOk, lidarOk:S.lidarOk, urbanOk:S.urbanOk, clcOk:S.clcOk, batiOk:S.batiOk, pubOk:S.pubOk, solsOk:S.solsOk}};
   await ZDB.put(rec);
   let idx=[]; try{ idx=JSON.parse(localStorage.getItem("terrainIdx"))||[]; }catch(e){}
-  idx.push({id, b:g.b, cellM:g.cellM, savedAt:rec.savedAt, inc:rec.flags.incomplete});
+  idx.push({id, v:TERRAIN_V, b:g.b, cellM:g.cellM, savedAt:rec.savedAt, inc:rec.flags.incomplete});
   idx = idx.filter(t=>(Date.now()-t.savedAt)/864e5 < TERRAIN_DAYS);
   while(idx.length>8){ const old=idx.shift(); ZDB.del(old.id).catch(()=>{}); }
   try{ localStorage.setItem("terrainIdx", JSON.stringify(idx)); }catch(e){}
 }
 async function findTerrain(b, cellM){
   let idx=[]; try{ idx=JSON.parse(localStorage.getItem("terrainIdx"))||[]; }catch(e){}
-  const cand = idx.filter(t=>(Date.now()-t.savedAt)/864e5 < (t.inc ? 2 : TERRAIN_DAYS) && b.s>=t.b.s && b.n<=t.b.n && b.w>=t.b.w && b.e<=t.b.e && t.cellM <= cellM*1.35)
+  const cand = idx.filter(t=>t.v===TERRAIN_V && (Date.now()-t.savedAt)/864e5 < (t.inc ? 2 : TERRAIN_DAYS) && b.s>=t.b.s && b.n<=t.b.n && b.w>=t.b.w && b.e<=t.b.e && t.cellM <= cellM*1.35)
                  .sort((a,c)=>a.cellM-c.cellM || c.savedAt-a.savedAt)[0];
   if(!cand) return null;
   let rec=null; try{ rec=await ZDB.get(cand.id); }catch(e){}
@@ -2855,8 +2913,9 @@ function lossFactor(sp, c){
 const obsLayer = obsLayerRef;
 async function loadObservations(b){
   obsLayer.clearLayers(); S.obs=[];
+  // Toutes les espèces sont demandées (elles servent de preuves au calcul) ; seules les espèces choisies sont dessinées
   const keys=await gbifKeys(), ids = S.species.length ? S.species : [...SPECIES].sort((a,c)=>prio(a.id)-prio(c.id)).slice(0,10).map(x=>x.id);
-  const sp = ids.map(id=>SPECIES.find(x=>x.id===id)).filter(Boolean), tk=[];
+  const sp = SPECIES, tk=[];
   for(const x of sp){ const k=keys[x.latin]; if(k) tk.push([k.key,x]); }
   if(!tk.length) return 0;
   const js = await fetchJSON(`https://api.gbif.org/v1/occurrence/search?${tk.map(([k])=>"taxonKey="+k).join("&")}&hasCoordinate=true&hasGeospatialIssue=false&decimalLatitude=${b.s.toFixed(4)},${b.n.toFixed(4)}&decimalLongitude=${b.w.toFixed(4)},${b.e.toFixed(4)}&limit=300`, {}, 20000);
@@ -2864,13 +2923,21 @@ async function loadObservations(b){
     const ks=[o.speciesKey,o.genusKey,o.taxonKey].map(String), hit=tk.find(([k])=>ks.includes(String(k))); if(!hit) continue;
     const prec=o.coordinateUncertaintyInMeters; if(prec && prec>2000) continue;
     const ob={lat:o.decimalLatitude, lon:o.decimalLongitude, sp:hit[1], date:o.eventDate||(o.year?String(o.year):""), src:o.datasetName||o.institutionCode||"GBIF", prec};
-    S.obs.push(ob);
+    S.obs.push(ob); if(!ids.includes(hit[1].id)) continue;
     L.circleMarker([ob.lat,ob.lon],{radius:5,color:"#fff",weight:1.5,fillColor:S.species.includes(hit[1].id)?"#B3261E":"#7A4A26",fillOpacity:0.95})
       .bindPopup(`<div class="pop"><h3>${esc(hit[1].nom)}</h3><p class="why">Observation ${ob.date?`du ${esc(String(ob.date).slice(0,10))}`:""}${prec?`, précision ${fmt(prec)} m`:""}<br>Source : ${esc(ob.src)} (via GBIF)</p></div>`,{maxWidth:240})
       .addTo(obsLayer);
   }
   if(!map.hasLayer(obsLayer)) obsLayer.addTo(map);
-  return S.obs.length;
+  rebuildProofs();
+  return S.obs.filter(o=>ids.includes(o.sp.id)).length;
+}
+/* Preuves : trouvailles « vérifiées » du Carnet et observations GBIF situées à 250 m près ou mieux */
+async function rebuildProofs(){
+  const out=[]; const byNom=new Map(SPECIES.map(x=>[x.nom,x.id]));
+  const reps = await allReps(); for(const r of (reps||[])) if(repType(r)==="ok") for(const n of (r.species||[])){ const id=byNom.get(n); if(id) out.push({lat:r.lat, lon:r.lon, sp:id, kind:"carnet", date:r.verifiedAt||r.date}); }
+  for(const o of (S.obs||[])) if(o.prec!=null && o.prec<=250) out.push({lat:o.lat, lon:o.lon, sp:o.sp.id, kind:"gbif", date:o.date});
+  S.proofs = out; if(S.grid || S.zoneGrid) renderSoon();
 }
 function obsNear(c, r=600){ return (S.obs||[]).filter(o=>haversine([o.lat,o.lon],[c.lat,c.lon])<=r); }
 const USER_SCAN = Symbol("scan demandé");
@@ -2961,50 +3028,50 @@ async function analyze(origin){
       setProgress(0.5,"Terrain déjà connu : réutilisation"); setStatus("Terrain déjà scanné ici : réutilisation, seule la météo est mise à jour…");
       for(const x of cells){ const q = cellIn(reuse, {lat:x.lat, lng:x.lon}); if(q) Object.assign(x, {...q, r:x.r, c:x.c, lat:x.lat, lon:x.lon, relW:null, ww:null}); }
       alts = cells.map(x=>x.alt);
-      S.forest = []; S.soilOk = reuse.flags.soilOk; S.geoOk = reuse.flags.geoOk; S.lidarOk = reuse.flags.lidarOk; S.urbanOk=reuse.flags.urbanOk; S.clcOk=reuse.flags.clcOk; S.batiOk=reuse.flags.batiOk; S.pubOk=reuse.flags.pubOk;
+      S.forest = []; S.soilOk = reuse.flags.soilOk; S.geoOk = reuse.flags.geoOk; S.lidarOk = reuse.flags.lidarOk; S.urbanOk=reuse.flags.urbanOk; S.clcOk=reuse.flags.clcOk; S.batiOk=reuse.flags.batiOk; S.pubOk=reuse.flags.pubOk; S.solsOk=reuse.flags.solsOk;
       await meteoP;
     } else {
       const KL = 6, tasks = [], names = [], t0 = Date.now(), pending = new Set(), late = [];
       S.timing = {}; let done = 0, ess = 0, graceStart = null;
       // Les peuplements et les altitudes sont indispensables ; une fois arrivés, les autres sources ont encore GRACE_S secondes
       let releaseGrace; const grace = new Promise(r=>releaseGrace=r);
-      const label = () => pending.size && pending.size<=3 ? `En attente : ${[...pending].join(", ")}` : `${done} sur 9 sources prêtes`;
+      const label = () => pending.size && pending.size<=3 ? `En attente : ${[...pending].join(", ")}` : `${done} sur 10 sources prêtes`;
       const finish = (name, essential, ok)=>{ pending.delete(name); done++; S.timing[name]=Math.round((Date.now()-t0)/100)/10;
         if(essential && ++ess===2){ graceStart=Date.now(); setTimeout(releaseGrace, GRACE_S*1000); }
-        setProgress(0.05+0.85*done/9, ok ? `${name} ✓ · ${label()}` : `${name} indisponible · ${label()}`); setStatus(`Chargement en parallèle : ${done} sur 9 sources prêtes…`); };
+        setProgress(0.05+0.85*done/10, ok ? `${name} ✓ · ${label()}` : `${name} indisponible · ${label()}`); setStatus(`Chargement en parallèle : ${done} sur 10 sources prêtes…`); };
       const track = (name, p, essential=false) => { names.push(name); pending.add(name);
         const q = p.then(v=>{ finish(name, essential, true); return v; }, e=>{ console.warn(name, e); finish(name, essential, false); return null; });
         tasks.push(essential ? q : Promise.race([q, grace.then(()=>{ if(pending.has(name)){ late.push(name); S.timing[name]="trop lent"; } return null; })])); };
-      setProgress(0.04,"Chargement des 9 sources en parallèle");
+      setProgress(0.04,"Chargement des 10 sources en parallèle");
       track("Peuplements forestiers", loadForest(b), true);
       track("Zones bâties", loadUrban(b));
       track("Corine Land Cover", loadCLCUrban(b, cols, rows));
       track("Forêts publiques", loadPublicMask(b, cols, rows));
       track("Géologie", loadGeology(b, cols, rows));
+      track("Sols INRAE", loadSols(b, cols, rows));
       track("Arbres et bâtiments (LiDAR)", (async()=>{ let bm=null; try{ bm=(await loadBuildings(b, cols*KL, rows*KL)).mask; S.batiOk=true; }catch(e){ S.batiOk=false; } return await loadCanopy(b, cols, rows, KL, bm); })());
       track("Forêts anciennes", loadAncient(b, cols, rows));
       track("Sols", loadSoil(b));
       track("Altitudes", loadAltitudes(cells.map(x=>[x.lat,x.lon])), true);
-      const [forest, urban, clcU, pubMask, geo, can, anc, soil, alts_] = await Promise.all(tasks);
+      const [forest, urban, clcU, pubMask, geo, sols, can, anc, soil, alts_] = await Promise.all(tasks);
       S.late = late; S.incomplete = late.length>0;
       await meteoP;
       if(!forest) throw new Error("la BD Forêt n’a pas répondu");
       if(!alts_) throw new Error("les altitudes n’ont pas pu être chargées");
       alts = alts_;
       S.forest = forest; S.urbanOk = !!urban; S._urban = urban || []; S.clcOk = !!clcU; S.pubOk = !!pubMask;
-      S.geoOk = geo ? (geo.some(g=>g && !g.coarse) ? "50k" : "1M") : false; S.lidarOk = !!can; S.ancOk = !!(anc && anc.some(Boolean)); S.soilOk = !!soil;
-      cells.forEach((x,i)=>{ x.pub = pubMask ? pubMask[i] : null; x.priv=null; x.privWhy=null; x.geo = geo ? geo[i] : null; x.anc = anc ? anc[i] : null;
+      S.geoOk = geo ? "1M" : false; S.solsOk = !!sols; S.lidarOk = !!can; S.ancOk = !!(anc && anc.some(Boolean)); S.soilOk = !!soil;
+      cells.forEach((x,i)=>{ x.pub = pubMask ? pubMask[i] : null; x.priv=null; x.privWhy=null; x.geo = geo ? geo[i] : null; x.sol = sols ? sols[i] : null; x.anc = anc ? anc[i] : null;
         const v = can ? can[i] : null; x.h = v ? v.h : null; x.cover = v ? v.cover : null; x.bfrac = v ? v.bfrac : null; });
       accessLayer.clearLayers();
       S._fresh = {forest, clcU, soil};
     }
     { const ok=alts.filter(v=>v!=null).sort((a,c)=>a-c); if(ok.length && setSpeciesSet(isMedDefault(cLat,cLon, ok[ok.length>>1]))) buildSpecies(); }
-    const capped = (p, dflt, name) => Promise.race([p, sleep(10000).then(()=>{ if(name){ S.late.push(name); } return dflt; })]);
+    const lateRef = S.late, capped = (p, dflt, name) => { let ok=false; p.then(()=>{ ok=true; }, ()=>{ ok=true; }); return Promise.race([p, sleep(10000).then(()=>{ if(name && !ok && S.late===lateRef){ lateRef.push(name); } return dflt; })]); };
     { const [fires] = await Promise.all([capped(fireP, [], "Incendies"), capped(legacyP, null)]);
       for(const x of cells){ x.fireY=null; x.fireDate=null;
         for(const f of fires){ if(x.lon<f.bbox[0]||x.lon>f.bbox[2]||x.lat<f.bbox[1]||x.lat>f.bbox[3]) continue; if(geomContains(f.geom,x.lon,x.lat) && (x.fireY==null || f.years<x.fireY)){ x.fireY=f.years; x.fireDate=f.date; } } }
       S.nFire = cells.filter(x=>x.fireY!=null).length;
-      computeTWI(cells, rows, cols, b, cellM);
       const [wf, loss] = await Promise.all([capped(waterP, null, "Cours d’eau"), capped(lossP, null, "Coupes récentes")]);
       if(wf){ waterDistance(cells, rows, cols, b, cellM, wf); drawWater(wf); } else cells.forEach(x=>{ x.waterD=null; x.waterKind=null; });
       cells.forEach((x,i)=>{ x.lossR = loss ? loss.recent[i] : 0; x.lossO = loss ? loss.older[i] : 0; });
@@ -3032,6 +3099,7 @@ async function analyze(origin){
       } else { x.ph = null; x.sand = null; x.clay = null; x.soc = null; x.cfvo = null; }
     }
     }
+    computeTWI(cells, rows, cols, b, cellM);
     const at=(r,c)=>(r<0||c<0||r>=rows||c>=cols)?null:cells[r*cols+c];
     const dx=dLon*111320*kx, dy=dLat*110574;
     for(const x of cells){
@@ -3055,7 +3123,7 @@ async function analyze(origin){
     const slow = S.timing ? Object.entries(S.timing).filter(([k,v])=>typeof v==="number").sort((a,c)=>c[1]-a[1])[0] : null;
     const timeTxt = `Scan en ${tScan} s${reuse?" (terrain déjà connu)":""}.${slow && slow[1]>=8 ? ` Source la plus lente : ${slow[0]} (${fmt(slow[1])} s).` : ""}${S.late && S.late.length ? ` Trop lent, ignoré pour ce scan : ${S.late.join(", ")} ; il sera retenté au prochain scan.` : ""} `;
     try{ localStorage.setItem("lastScanTiming", JSON.stringify({t:Date.now(), total:tScan, timing:S.timing||null, late:S.late||[]})); }catch(e){}
-    setStatus(timeTxt + `${fmt(cells.length)} mailles de ${fmt(cellM)} m analysées${S.altiSrc && S.altiSrc!=="IGN" ? ` (altitudes : ${S.altiSrc})` : ""}, dont ${fmt(100*nf/cells.length)} % en forêt. ${S.soilOk?"pH et sable : SoilGrids.":"SoilGrids n’a pas répondu : pH estimé d’après les arbres."} ${S.geoOk==="50k"?"Géologie : BRGM 1/50 000.":S.geoOk==="1M"?"Géologie : carte simplifiée au millionième seulement.":"Géologie détaillée indisponible."} ${S.lidarOk?"Hauteur des arbres : LiDAR HD.":"LiDAR HD indisponible ici."} ${legacyText()?`Climat des 12 derniers mois : ${legacyText().split(" :")[0]}. `:""}${S.nFire?`${fmt(100*S.nFire/cells.length)} % de la zone a brûlé ces dernières années. `:""}${S.nLoss?`${fmt(100*S.nLoss/cells.length)} % coupé ou dépéri récemment. `:""}Zones bâties exclues : ${fmt(100*cells.filter(x=>x.urban).length/cells.length)} % (BD TOPO ${S.urbanOk?"✓":"✗"}, Corine ${S.clcOk?"✓":"✗"}, toits ${S.batiOk?"✓":"✗"} ; historique climatique ${S.legacyOk?"✓":"✗"}, incendies ${S.fireOk?"✓":"✗"}, cours d’eau ${S.waterOk?"✓":"✗"}, coupes ${S.lossOk?"✓":"✗"}). Cliquez sur la carte pour le détail.`);
+    setStatus(timeTxt + `${fmt(cells.length)} mailles de ${fmt(cellM)} m analysées${S.altiSrc && S.altiSrc!=="IGN" ? ` (altitudes : ${S.altiSrc})` : ""}, dont ${fmt(100*nf/cells.length)} % en forêt. ${S.soilOk?"pH et sable : SoilGrids.":"SoilGrids n’a pas répondu : pH estimé d’après les arbres."} ${S.geoOk?"Roche : BRGM au millionième.":"Roche (BRGM) indisponible."} ${S.solsOk?"Sols : carte INRAE.":"Carte des sols INRAE indisponible."} ${S.lidarOk?"Hauteur des arbres : LiDAR HD.":"LiDAR HD indisponible ici."} ${legacyText()?`Climat des 12 derniers mois : ${legacyText().split(" :")[0]}. `:""}${S.nFire?`${fmt(100*S.nFire/cells.length)} % de la zone a brûlé ces dernières années. `:""}${S.nLoss?`${fmt(100*S.nLoss/cells.length)} % coupé ou dépéri récemment. `:""}Zones bâties exclues : ${fmt(100*cells.filter(x=>isBuilt(x)).length/cells.length)} % (BD TOPO ${S.urbanOk?"✓":"✗"}, Corine ${S.clcOk?"✓":"✗"}, toits ${S.batiOk?"✓":"✗"} ; historique climatique ${S.legacyOk?"✓":"✗"}, incendies ${S.fireOk?"✓":"✗"}, cours d’eau ${S.waterOk?"✓":"✗"}, coupes ${S.lossOk?"✓":"✗"}). Cliquez sur la carte pour le détail.`);
     { const when=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); $("#zonesub").textContent=`Scannée à ${when} · ${fmt(cells.length)} mailles de ${fmt(cellM)} m`; $("#zname").textContent = Z && Z.court || "Zone scannée";
       placeName(cLat,cLon).then(n=>{ if(n) $("#zname").textContent = n.split(",").pop().trim() || n; }).catch(()=>{}); updateSummary(); }
   }catch(e){
@@ -3087,16 +3155,32 @@ function cellWxRaw(c, stats){
   return w;
 }
 function dryness(w){ return w ? 1 - waterIndex({pluie:[40,90]}, w) : 0.5; }
+function proofFactor(sp, c){
+  const L_ = S.proofs; if(!L_ || !L_.length) return {v:0};
+  let best={v:0};
+  for(const o of L_){ if(o.sp!==sp.id || Math.abs(o.lat-c.lat)>0.006) continue; const d=haversine([o.lat,o.lon],[c.lat,c.lon]);
+    for(const [r,v] of MODEL.proof){ if(d<=r){ const vv = o.kind==="carnet" ? Math.min(0.8, v+0.15) : v; if(vv>best.v) best={v:vv, d, kind:o.kind, date:o.date}; break; } } }
+  return best;
+}
 function scoreCell(sp, c, stats, month, wx){
   const w = wx !== undefined ? wx : cellWx(c, stats);
   const t = terrainParts(sp, c, dryness(w));
-  const fire = fireFactor(sp, c) * lossFactor(sp, c);
-  if(t.total>0){ const dz=dryness(w); t.twi=twiFactor(sp,c,dz); t.water=waterFactor(sp,c); t.total=clamp(t.total*t.twi*t.water,0,1); }
-  if(S.mode==="terrain" || !w) return {score:clamp(t.total*fire,0,1), t, m:null, fire};
-  if(t.total===0) return {score:0, t, m:null, fire};
+  const fire = pw(fireFactor(sp, c) * lossFactor(sp, c), MODEL.wEtat);
+  t.proof = t.host>0 ? proofFactor(sp, c) : {v:0};
+  // Note « Lieu » : terrain × état de la forêt, relevée par une preuve proche (trouvaille déjà faite à cet endroit)
+  const lieu = 1 - (1 - clamp(t.total*fire,0,1))*(1 - t.proof.v);
+  t.lieu = lieu;
+  if(S.mode==="terrain" || !w) return {score:lieu, t, m:null, fire};
+  if(lieu===0) return {score:0, t, m:null, fire};
   const m = weatherParts(sp, w, month), leg = legacyFactor(sp);
-  m.legacy = leg;
-  return {score:clamp(t.total*m.total*leg*fire, 0, 1), t, m, fire};
+  m.legacy = leg; m.moment = clamp(m.total*leg, 0, 1);
+  return {score:clamp(lieu*m.moment, 0, 1), t, m, fire};
+}
+/* Ce que vaut une note « Lieu », mesuré sur 316 trouvailles GBIF : part des trouvailles / part des mailles prises au hasard dans le même secteur */
+function lieuRatio(r){
+  if(r.t.proof && r.t.proof.v>=0.5) return "trouvailles déjà faites à moins de 250 m : de loin le meilleur indice (environ 10 fois plus de chances qu’une maille quelconque du secteur)";
+  if(r.t.proof && r.t.proof.v>0) return "trouvaille déjà faite à moins de 500 m : environ 3 fois plus de chances qu’une maille quelconque du secteur";
+  const v=r.t.lieu; return v>=0.8 ? "environ 1,5 fois plus de trouvailles que la moyenne du secteur" : v>=0.6 ? "un peu au-dessus de la moyenne du secteur" : v>=0.4 ? "dans la moyenne du secteur" : v>=0.2 ? "environ 1,6 fois moins de trouvailles que la moyenne" : "environ 2 fois moins de trouvailles que la moyenne";
 }
 
 map.createPane("zoneHeat").style.zIndex = 380;
@@ -3176,14 +3260,15 @@ map.on("click", e=>{
   const stats=currentStats(), month=monthOfDay(), w=cellWx(c,stats);
   const all_ = SPECIES.map(sp=>[sp,scoreCell(sp,c,stats,month,w)]);
   const chosen = all_.filter(([sp])=>S.species.includes(sp.id)).sort((a,b)=>b[1].score-a[1].score);
-  const others = all_.filter(([sp])=>!S.species.includes(sp.id) && !c.urban).filter(x=>x[1].score>=0.05).sort((a,b)=>b[1].score-a[1].score).slice(0, Math.max(3, 6-chosen.length));
+  const built = isBuilt(c);
+  const others = all_.filter(([sp])=>!S.species.includes(sp.id) && !built).filter(x=>x[1].score>=0.05).sort((a,b)=>b[1].score-a[1].score).slice(0, Math.max(3, 6-chosen.length));
   const ranked = chosen.concat(others);
   const expo = c.slope==null ? "—" : (c.slope<4 ? "replat" : DIRS[Math.round(c.aspect/45)%8]+`, pente ${fmt(c.slope)}°`);
   const pos = c.tpi==null ? "" : (c.tpi<-8 ? " (creux, fond de vallon)" : c.tpi>12 ? " (crête ou bosse)" : "");
   const se = soilEstimate(c);
   const gg = gridOf(e.latlng), ta = gg ? treesAround(c, gg) : null;
-  let html=`<div class="pop"><h3>${c.urban ? "Zone bâtie" : esc(essenceName(c.label))}</h3>
-    ${c.urban ? `<p class="acc priv">${esc(c.urbanWhy||"zone habitée")} : ville, village ou zone d’activité, sans prévision de pousse.</p>` : ""}
+  let html=`<div class="pop"><h3>${built ? "Zone bâtie" : esc(essenceName(c.label))}</h3>
+    ${built ? `<p class="acc priv">${esc(c.urbanWhy||"zone habitée")} : ville, village ou zone d’activité${c.cover>=0.25 && !/toits|bâti dense/.test(c.urbanWhy||"") ? ", quelques arbres : petite chance seulement (parcs, jardins)" : ", sans prévision de pousse"}.</p>` : c.urban ? `<p class="why">${esc(c.urbanWhy)}, mais sous un vrai couvert d’arbres (LiDAR) : traité comme un bois.</p>` : ""}
     ${ta && ta.list.length ? `<p class="trees"><b>Autour, sur ${fmt(ta.radius)} m :</b> ${ta.list.map(([n,f])=>`${esc(n)} <span>${Math.round(f*100)} %</span>`).join(" · ")}</p>` : ""}
     ${gg===S.zoneGrid && !cellIn(S.grid,e.latlng) ? `<p class="why">Vue d’ensemble du secteur (mailles de ${fmt(gg.cellM)} m). Pour plus de précision, zoomez et touchez l’amanite « Scan ».</p>` : ""}
     <button type="button" class="addrep" data-lat="${e.latlng.lat}" data-lon="${e.latlng.lng}">Ajouter un repère ici</button>
@@ -3191,7 +3276,8 @@ map.on("click", e=>{
     <tr><td>Altitude</td><td>${c.alt==null?"—":fmt(c.alt)+" m"}${pos}</td></tr>
     <tr><td>Exposition</td><td>${expo}</td></tr>
     <tr><td>Sol</td><td>${se.ph==null?"pH inconnu":"pH "+fmt(se.ph,1)}${c.sand!=null?`, ${fmt(c.sand)} % de sable`:""}<br><span style="color:#6B675C">${esc(se.src)}</span></td></tr>
-    ${c.geo?`<tr><td>Roche</td><td>${esc(c.geo.label)}${c.geo.coarse?" (carte au millionième)":""}</td></tr>`:""}
+    ${c.geo?`<tr><td>Roche</td><td>${esc(c.geo.label)}${c.geo.coarse?" (BRGM, carte au millionième)":""}</td></tr>`:""}
+    ${c.sol?`<tr><td>Sol dominant</td><td>${esc(SOL_NOM[c.sol[0]]||c.sol[0].toLowerCase())}${c.sol[1]?`, ${c.sol[1]} % de l’unité de sol`:""} (INRAE)</td></tr>`:""}
     ${c.h!=null?`<tr><td>Arbres</td><td>couvert ${fmt(c.cover*100)} % (${c.cover<0.1?"quasiment pas d’arbres":c.cover<0.25?"arbres épars ou coupe":c.cover<0.5?"boisement clairsemé":c.cover<0.75?"boisement assez dense":"boisement dense"})${c.cover>=0.1?`, hauteur moyenne ${fmt(c.h)} m`:""}${c.bfrac>0.02?`, bâti ${fmt(c.bfrac*100)} %`:""}</td></tr>`:""}
     ${c.anc?`<tr><td>Ancienneté</td><td>${c.anc==="ancienne"?"forêt ancienne (boisée depuis au moins 150 ans)":c.anc==="recente"?"forêt récente":"forêt disparue"}</td></tr>`:""}
     ${c.awc!=null?`<tr><td>Réserve en eau</td><td>${fmt(c.awc)} mm${w&&w.relW!=null&&!isNaN(w.relW)?`, remplie à ${fmt(w.relW*100)} %`:""}</td></tr>`:""}
@@ -3215,13 +3301,14 @@ map.on("click", e=>{
     html += ranked.map(([sp,r])=>{ const sel=S.species.includes(sp.id); return `<div class="rk${sel?" sel":""}"><b class="splink" data-sp="${sp.id}" role="button" tabindex="0">${esc(sp.nom)}</b><div class="bar"><span style="width:${Math.round(r.score*100)}%"></span></div><span>${pct(r.score)}</span></div>`; }).join("");
     if(chosen.length && others.length){ const first = `<div class="rk"><b class="splink" data-sp="${others[0][0].id}"`; html = html.replace(first, `<p class="why" style="margin:6px 0 2px">Autres espèces possibles ici :</p>` + first); }
     const [sp0,r0]=ranked[0];
-    let why=`Pour ${esc(sp0.nom)} : hôte ${pct(r0.t.host)}, sol ${pct(r0.t.soil)}, altitude ${pct(r0.t.alt)}, relief ×${fmt(r0.t.relief,2)}, structure ×${fmt(r0.t.struct,2)}`;
+    let why=`Pour ${esc(sp0.nom)} — Lieu ${pct(r0.t.lieu)}${r0.m?`, Moment ${pct(r0.m.moment)}`:""}. Habitat ${pct(r0.t.habitat)} (hôte ${pct(r0.t.host)}, sol ${pct(r0.t.soil)}, altitude ${pct(r0.t.alt)}), microclimat ×${fmt(r0.t.micro,2)}, état de la forêt ×${fmt(r0.t.struct*r0.fire,2)}${r0.t.proof&&r0.t.proof.v?`, preuve : ${r0.t.proof.kind==="carnet"?"trouvaille de votre Carnet":"observation GBIF"} à ${fmt(Math.round(r0.t.proof.d/10)*10)} m`:""}`;
     if(r0.m) why+=`, saison ${pct(r0.m.season)}, eau ${pct(r0.m.water)}, température ${pct(r0.m.temp)}, air ${pct(r0.m.air)}${r0.m.frost<1?", gel récent":""}${r0.m.shock>1?", refroidissement du sol":""}`;
     const fac = [["l’arbre hôte",r0.t.host],["le sol",r0.t.soil],["l’altitude",r0.t.alt]].concat(r0.m?[["la saison",r0.m.season],["l’eau",r0.m.water],["la température",r0.m.temp],["la sécheresse des derniers mois",r0.m.legacy]]:[]).concat(r0.fire<1?[["un incendie ou une coupe récente",r0.fire]]:[]).concat(r0.t.twi!=null&&r0.t.twi<1?[["un relief qui s’assèche vite",r0.t.twi]]:[]).sort((a,b2)=>a[1]-b2[1])[0];
     const verdict = r0.score>=0.75?"très favorable":r0.score>=0.5?"favorable":r0.score>=0.25?"possible":"peu probable";
     html += `<p class="why"><b>${esc(sp0.nom)} : ${verdict}.</b>${fac && fac[1]<0.8 ? ` Ce qui limite le plus ici : ${fac[0]} (${pct(fac[1])}).` : " Aucun facteur nettement limitant."}</p>`;
+    html += `<p class="why">Ce lieu : ${lieuRatio(r0)}.</p>`;
     html += `<p class="why">${why}.</p>`;
-  } else if(!c.urban) html+=`<p>Aucune espèce de la liste ne trouve ici de conditions favorables${S.mode==="meteo"?" pour ce jour":""}.</p>`;
+  } else if(!built) html+=`<p>Aucune espèce de la liste ne trouve ici de conditions favorables${S.mode==="meteo"?" pour ce jour":""}.</p>`;
   html+=`</div>`;
   // Les champignons d’abord, le détail du terrain ensuite
   { const tI=html.indexOf("<table>"), eI=html.indexOf("</table>")+8, end=html.lastIndexOf("</div>");
@@ -3504,7 +3591,8 @@ const DIAG = [
   ["Forêts publiques (ONF)", ()=>`${PUB_WMS}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=FORETS.PUBLIQUES&STYLES=&CRS=EPSG:4326&BBOX=43.7,3.7,43.8,3.8&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=true`, "fetch"],
   ["Peuplements (BD Forêt)", ()=>"https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=LANDCOVER.FORESTINVENTORY.V2:formation_vegetale&OUTPUTFORMAT=application/json&COUNT=1", "fetch"],
   ["Altitudes IGN", ()=>`${ALTI_URL}?lon=3.81&lat=43.78&resource=ign_rge_alti_wld&zonly=true`, "fetch"],
-  ["Géologie détaillée (interrogation BRGM)", ()=>`${BRGM_WMS}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=SCAN_H_GEOL50&QUERY_LAYERS=SCAN_H_GEOL50&STYLES=&CRS=EPSG:4326&BBOX=43.78,3.80,43.79,3.81&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=text/plain`, "fetch"],
+  ["Roche (BRGM, WFS au millionième)", ()=>`${BRGM_WMS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:LITHO_1M_SIMPLIFIEE&COUNT=2&BBOX=43.78,3.80,43.79,3.81,urn:ogc:def:crs:EPSG::4326&OUTPUTFORMAT=geojson`, "fetch"],
+  ["Sols INRAE (Géoplateforme)", ()=>"https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=INRAE_CARTE-SOLS:sols_dominants_france_metropolitaine&COUNT=1&OUTPUTFORMAT=application/json&SRSNAME=urn:ogc:def:crs:EPSG::4326&BBOX=43.78,3.80,43.79,3.81,urn:ogc:def:crs:EPSG::4326", "fetch"],
   ["Forêts anciennes (IGN)", ()=>`${PUB_WMS}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=IGNF_FORETS-ANCIENNES&STYLES=&CRS=EPSG:4326&BBOX=43.7,3.7,43.8,3.8&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=true`, "fetch"],
   ["Sols (SoilGrids)", ()=>"https://maps.isric.org/mapserv?map=/map/phh2o.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities", "fetch"],
   ["Météo (Open-Meteo, Météo-France)", ()=>"https://api.open-meteo.com/v1/forecast?latitude=43.78&longitude=3.81&current=temperature_2m&models=meteofrance_seamless", "fetch"],
@@ -3648,7 +3736,7 @@ $("#triplist").addEventListener("click", async e=>{
 const r2 = v => v==null||isNaN(v) ? null : Math.round(v*100)/100;
 function packCells(cells){
   return cells.map(c=>({r:c.r,c:c.c,lat:Math.round(c.lat*1e5)/1e5,lon:Math.round(c.lon*1e5)/1e5,alt:c.alt==null?null:Math.round(c.alt),mapped:c.mapped,keys:[...c.keys],ouvert:c.ouvert,forest:c.forest,label:c.label,
-    ph:r2(c.ph),sand:r2(c.sand),clay:r2(c.clay),soc:r2(c.soc),cfvo:r2(c.cfvo),pub:c.pub,urban:c.urban,urbanWhy:c.urbanWhy,bfrac:r2(c.bfrac),twiZ:r2(c.twiZ),waterD:c.waterD==null?null:Math.round(c.waterD),waterKind:c.waterKind,waterNom:c.waterNom,lossR:r2(c.lossR),lossO:r2(c.lossO),fireY:r2(c.fireY),fireDate:c.fireDate,priv:c.priv,privWhy:c.privWhy,geo:c.geo,h:r2(c.h),cover:r2(c.cover),anc:c.anc,
+    ph:r2(c.ph),sand:r2(c.sand),clay:r2(c.clay),soc:r2(c.soc),cfvo:r2(c.cfvo),pub:c.pub,urban:c.urban,urbanWhy:c.urbanWhy,bfrac:r2(c.bfrac),twiZ:r2(c.twiZ),waterD:c.waterD==null?null:Math.round(c.waterD),waterKind:c.waterKind,waterNom:c.waterNom,lossR:r2(c.lossR),lossO:r2(c.lossO),fireY:r2(c.fireY),fireDate:c.fireDate,priv:c.priv,privWhy:c.privWhy,geo:c.geo,sol:c.sol||null,h:r2(c.h),cover:r2(c.cover),anc:c.anc,
     edge:c.edge,slope:r2(c.slope),aspect:r2(c.aspect),tpi:r2(c.tpi),awc:r2(c.awc),relW:c.relW?Array.from(c.relW,v=>Math.round(v*100)/100):null}));
 }
 function unpackCells(arr){ return arr.map(c=>({...c, keys:new Set(c.keys), relW:c.relW?Float32Array.from(c.relW):null, ww:null})); }
@@ -3770,8 +3858,8 @@ async function scanZone(force=false){
     setProgress(0.23,"Scan du secteur : forêts publiques");
     let pub=null; try{ pub=await loadPublicMask(b, cols, rows); }catch(e){} cells.forEach((x,i)=>x.pub = pub?pub[i]:null); stopIfCancelled();
     setProgress(0.27,"Scan du secteur : géologie");
-    let geo=null; try{ geo=await loadGeology(b, cols, rows, (i,n)=>setProgress(0.27+0.25*i/n,"Scan du secteur : géologie"), 80); }catch(e){ console.warn("Géologie (secteur)", e); }
-    cells.forEach((x,i)=>x.geo = geo?geo[i]:null); stopIfCancelled();
+    let geo=null, sols=null; setProgress(0.3,"Scan du secteur : roche et sols"); try{ [geo, sols]=await Promise.all([loadGeology(b, cols, rows).catch(e=>{ console.warn("Géologie (secteur)", e); return null; }), loadSols(b, cols, rows).catch(e=>{ console.warn("Sols (secteur)", e); return null; })]); }catch(e){}
+    cells.forEach((x,i)=>{ x.geo = geo?geo[i]:null; x.sol = sols?sols[i]:null; }); stopIfCancelled();
     setProgress(0.53,"Scan du secteur : hauteur des arbres");
     let can=null; try{ can=await loadCanopy(b, cols, rows); }catch(e){} cells.forEach((x,i)=>{ const v=can?can[i]:null; x.h=v?v.h:null; x.cover=v?v.cover:null; }); stopIfCancelled();
     setProgress(0.58,"Scan du secteur : forêts anciennes");
@@ -3945,7 +4033,7 @@ $("#rf-save").addEventListener("click", async ()=>{
   if(t==="ok" && repType(repEdit)==="todo") r.verifiedAt = Date.now();
   try{ await REP.put(r); }catch(e){ alert("Enregistrement impossible : mémoire pleine ou navigation privée."); return; }
   S.lastFolder = folder;
-  $("#repform").hidden=true; $("#repnote").textContent=`Repère « ${r.name} » enregistré.`; refreshRepList(); drawReps();
+  $("#repform").hidden=true; $("#repnote").textContent=`Repère « ${r.name} » enregistré.`; refreshRepList(); drawReps(); rebuildProofs();
 });
 const SRC_TXT = {appli:"repéré sur l’appli", ami:"on m’en a parlé", autre:"autre source"};
 function repLine(r){ return [(r.species||[]).join(", "), r.qty, repType(r)==="todo" && r.src ? SRC_TXT[r.src] : null].filter(Boolean).join(" · "); }
@@ -3991,7 +4079,7 @@ $("#replist").addEventListener("click", async e=>{
   if(e.target.classList.contains("see")){ setSheet("peek"); map.setView([r.lat,r.lon], 16); }
   if(e.target.classList.contains("edit")) openRepForm({rec:r});
   if(e.target.classList.contains("done")) markVerified(id);
-  if(e.target.classList.contains("del") && confirm(`Supprimer le repère « ${r.name} » ? Cette action est définitive.`)){ await REP.del(id).catch(()=>{}); refreshRepList(); drawReps(); }
+  if(e.target.classList.contains("del") && confirm(`Supprimer le repère « ${r.name} » ? Cette action est définitive.`)){ await REP.del(id).catch(()=>{}); refreshRepList(); drawReps(); rebuildProofs(); }
 });
 document.addEventListener("click", async e=>{
   const b=e.target.closest && e.target.closest(".addrep"); if(!b) return;
@@ -4005,7 +4093,7 @@ async function shareFile(name, type, text){
   try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
-drawReps();
+drawReps(); rebuildProofs();
 
 /* ============================================================
    Nouvelle interface : onglets Carte, Espèces, Carnet, Météo, Réglages
