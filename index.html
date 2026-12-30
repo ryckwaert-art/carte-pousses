@@ -95,6 +95,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ochre);outline-
 .season{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--moss);margin-left:6px;vertical-align:2px}
 .rank{display:flex;align-items:center;gap:6px}
 .rank small{font-size:12px;color:var(--muted);min-width:30px;text-align:right}
+.sp .usual{margin:0 0 4px 30px;font-size:11px;color:var(--muted)}
+.sp .usual:empty{display:none}
 .bar{width:54px;height:6px;background:var(--moss-soft);border-radius:3px;overflow:hidden}
 .bar span{display:block;height:100%;background:var(--ochre)}
 .more{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:2px 0 0;grid-column:2;justify-self:start}
@@ -575,6 +577,10 @@ body.hiking #tabbar{display:none}
       <label><input type="radio" name="land" value="tous" checked>Tous les terrains</label>
       <label><input type="radio" name="land" value="public">Forêts publiques</label>
     </div>
+    <div class="seg" role="radiogroup" aria-label="Accès">
+      <label><input type="radio" name="access" value="tous" checked>Partout</label>
+      <label><input type="radio" name="access" value="proche">À 300 m d’un chemin</label>
+    </div>
     <p class="chartnote" id="landnote">Forêts publiques (domaniales, communales, gérées par l’ONF) : cueillette familiale tolérée, en général 5 litres par personne et par jour. En forêt privée, la cueillette demande l’accord du propriétaire.</p>
     <label class="rangel">Opacité de la coloration<input type="range" id="heatop" min="0.2" max="1" step="0.05" value="0.7"></label>
     <div class="legend"><span>faible</span><div class="ramp"></div><span>forte</span></div>
@@ -591,7 +597,7 @@ body.hiking #tabbar{display:none}
       <p>Dans les cœurs de parcs nationaux et dans certains parcs naturels régionaux, la cueillette a sa propre réglementation ; renseigne-toi aussi auprès des communes. Dans les forêts publiques, la cueillette familiale est tolérée dans des limites raisonnables, souvent 5 litres par personne et par jour ; en forêt privée, il faut l’accord du propriétaire. En période de risque d’incendie, des arrêtés préfectoraux peuvent fermer l’accès aux massifs forestiers.</p>
     <details class="more-info"><summary>Comment c’est calculé, sources et services</summary>
     <p>Chaque maille reçoit deux notes, multipliées entre elles : <b>Lieu</b> (est-ce un bon coin ?) et <b>Moment</b> (est-ce le bon jour ?). La note Lieu réunit trois blocs — l’habitat (arbre hôte, sol, altitude), le microclimat (exposition, creux et crêtes, humidité du relief, cours d’eau) et l’état de la forêt (hauteur des arbres, coupes, incendies) — puis une <b>preuve</b> : une trouvaille déjà faite à moins de 500 m (repère « vérifié » de votre Carnet, ou observation GBIF localisée à 250 m près) relève fortement la note. Le détail par bloc s’affiche quand on clique sur la carte.</p>
-    <p>Pour les girolles et les cèpes, la note Moment vient d’un algorithme appris : pour 464 trouvailles datées (GBIF et FongiBase) de l’Hérault, du Gard et des Cévennes, la météo réelle des stations Météo-France le jour de la trouvaille a été comparée à celle des autres jours de la même saison au même endroit. Il retient surtout la saison selon l’altitude, la fraîcheur des 20 derniers jours, les bonnes pluies récentes et pénalise les fortes chaleurs du mois écoulé. Vérifié sur des années mises de côté : quand il annonce au moins 4 fois plus de chances, les cèpes ont réellement été trouvés environ 6 fois plus souvent ; pour la girolle, l’effet plafonne vers 2 fois.</p>
+    <p>Pour les 30 espèces, la note Moment vient d’un algorithme appris : pour 16 442 trouvailles datées (GBIF et FongiBase) de toute la France, la météo réelle des stations Météo-France le jour de la trouvaille a été comparée à celle des autres jours de la même saison au même endroit. Il retient surtout la saison selon l’altitude, la fraîcheur des 20 derniers jours, les bonnes pluies récentes et pénalise les fortes chaleurs du mois écoulé. Vérifié sur des années mises de côté : quand il annonce au moins 4 fois plus de chances, les espèces ont réellement été trouvées 3 à 9 fois plus souvent selon l’espèce (girolle et russule charbonnière : environ 3 fois).</p>
     <p>Calcul vérifié en décembre 2026 sur 316 trouvailles GBIF de l’Hérault, du Gard et des Cévennes. Une trouvaille déjà faite à moins de 250 m est de loin le meilleur indice (environ 10 fois plus de chances qu’une maille quelconque) ; le terrain seul fait mieux que le hasard mais de peu (les mailles les mieux notées portent environ 1,5 fois plus de trouvailles que la moyenne). D’où l’intérêt de noter vos trouvailles dans le Carnet.</p>
     <h3>Terrain</h3>
     <p>L’arbre hôte vient de la BD Forêt de l’IGN. Le pH et la part de sable du sol viennent de SoilGrids (modèle mondial à 250 m) ; à défaut, l’outil se rabat sur les arbres indicateurs. L’altitude, l’exposition et la position dans le relief viennent du RGE ALTI. Les versants nord et les fonds de vallon gardent mieux l’eau, ce qui compte davantage quand le sol s’assèche.</p>
@@ -634,7 +640,7 @@ body.hiking #tabbar{display:none}
       <li>Collado et al., productivité primaire de l’année précédente (NDVI) et production de champignons, Agricultural and Forest Meteorology, 2020.</li>
       <li>Martín-Pinto et al., effets d’un incendie sur la production de champignons en pinède de pin maritime, 2006.</li>
       <li>EFFIS (Copernicus), surfaces incendiées ; Open-Meteo, réanalyse climatique ERA5 depuis 1991.</li>
-      <li>Beven et Kirkby, indice d’humidité topographique, 1979 ; IGN BD TOPO, cours d’eau et sources.</li>
+      <li>Beven et Kirkby, indice d’humidité topographique, 1979 ; IGN BD TOPO, cours d’eau et sources, routes, chemins et sentiers (pour le filtre d’accès, jamais dans la note).</li>
       <li>Hansen et al., carte mondiale des pertes de couvert forestier (Global Forest Watch), Science, 2013, mise à jour annuelle.</li>
       <li>GBIF, observations naturalistes (sociétés mycologiques, INPN, iNaturalist).</li>
       <li>Ágreda et al., production des champignons comestibles en pinède de pin maritime (Soria), Mycorrhiza, 2014.</li>
@@ -1671,6 +1677,11 @@ const PRIORITY = ["girolle","cepe-bordeaux","cepe-pins","cepe-bronze","cepe-ete"
   "chanterelle-jaunissante","pied-mouton","oronge","lactaire-sanguin","lactaire-delicieux","morille","hygrophore-mars","saint-georges","pleurote-panicaut",
   "hygrophore-rougissant","lactaire-saumon","sparassis","russule-verdoyante","coulemelle","rose-pres","pied-bleu","mousseron","clitocybe-geotrope",
   "russule-charbonniere","langue-boeuf","bolet-jaune-pins"];
+/* Espèces phares : suivies par défaut, pour que les espèces qui poussent partout (pied-de-mouton, coulemelle, pied bleu) n’envahissent pas la carte */
+const PHARES = ["girolle","cepe-bordeaux","cepe-pins","cepe-bronze","cepe-ete","chanterelle-tube","trompette","morille"];
+/* Part des mailles (toutes, forêt ou non) notées 50 % et plus en terrain seul, médiane des zones où l’espèce est connue (banc d’essai France, 206 zones de 4,4 km) */
+const USUAL_SHARE = {"cepe-bronze":0.54,"cepe-ete":0.47,"cepe-bordeaux":0.26,"oronge":0.41,"girolle":0.5,"hygrophore-rougissant":0.65,"russule-charbonniere":0.49,"pied-mouton":0.72,"trompette":0.49,"lactaire-sanguin":0.3,"lactaire-delicieux":0.3,"bolet-jaune-pins":0.15,"pied-bleu":0.9,"clitocybe-geotrope":0.81,"coulemelle":0.93,"langue-boeuf":0.56,"rose-pres":0.47,"saint-georges":0.68,"morille":0.86,"cepe-pins":0.13,"chanterelle-tube":0.11,"chanterelle-jaunissante":0.25,"lactaire-saumon":0.33,"bolet-bai":0.19,"bolet-pied-rouge":0.28,"russule-verdoyante":0.26,"mousseron":0.51,"sparassis":0.4};
+const followed = () => S.species.length ? S.species : S.allMode===true ? SPECIES.map(x=>x.id) : PHARES;
 const prio = id => { const i=PRIORITY.indexOf(id); return i<0 ? 999 : i; };
 /* Mois « équivalent » à l’altitude de l’endroit : +20 jours par 1 000 m au-dessus de 300 m, 30 jours au plus */
 function altMonth(sp, alt, lat){
@@ -1697,15 +1708,17 @@ function seasonFactor(sp, m){
    · Preuve (trouvailles vérifiées du Carnet et observations GBIF précises à moins de 500 m).
    Poids réglés sur 316 trouvailles GBIF de l’Hérault, du Gard et des Cévennes (test du 30 décembre 2026).
    ============================================================ */
-const MODEL = {wHost:0.5, wSoil:1, wAlt:1, wRelief:1, wWet:1, wEtat:1, lidarWood:0.6, generic:0.6, floorMis:0.15, floorLande:0.25, hamletTrees:0.3,
+const MODEL = {wHost:0.5, wSoil:1, wAlt:1, wRelief:1, wWet:1, wEtat:1, lidarWood:0.6, generic:0.6, floorMis:0.15, floorLande:0.25, hamletTrees:0.3, builtOpen:0.4, builtSparse:0.1, isolated:0.15, creux:0,
   proof:[[250,0.6],[500,0.35]]};
 const pw = (v,k) => v<=0 ? 0 : Math.pow(v,k);
 const lidarForest = c => c.h!=null && c.cover!=null && c.cover>=0.5 && c.h>5;
 // Un lieu-dit, une zone Corine ou un camping sous un vrai couvert d’arbres et sans toits n’est pas « en ville »
 function isBuilt(c){ if(!c.urban) return false; return !(lidarForest(c) && (c.bfrac==null || c.bfrac<0.05) && !/toits|bâti dense/.test(c.urbanWhy||"")); }
 function hostFactor(sp, c){
-  if(isBuilt(c)){ // hameau avec des arbres : petite chance (jardins, parcs, bosquets) ; ville dense : aucune
-    return (!/toits|bâti dense/.test(c.urbanWhy||"") && c.cover!=null && c.cover>=0.25) ? MODEL.hamletTrees : 0; }
+  if(isBuilt(c)){ // hameau ou lotissement : jardins, pelouses et parcs ; ville dense (toits) : aucune chance
+    if(/toits|bâti dense/.test(c.urbanWhy||"")) return 0;
+    if(sp.milieu!=="foret" && MODEL.builtOpen) return MODEL.builtOpen; // espèces des prés et des jardins
+    return (c.cover!=null && c.cover>=0.25) ? MODEL.hamletTrees : MODEL.builtSparse; }
   const k = c.keys, woodedLidar = !c.mapped && lidarForest(c);
   if(woodedLidar && sp.milieu!=="ouvert") return sp.milieu==="mixte" ? Math.max(0.6, MODEL.lidarWood) : MODEL.lidarWood;
   if(woodedLidar && sp.milieu==="ouvert") return 0.1;
@@ -1736,7 +1749,7 @@ function hostFactor(sp, c){
     if(sp.milieu==="foret") f *= Math.min(1, 0.45 + 0.75*c.cover);
     else if(sp.milieu==="mixte") f *= Math.min(1, 0.7 + 0.5*c.cover);
   }
-  if(!c.mapped && c.cover!=null && c.cover<0.5 && sp.milieu==="foret") f = 0; // arbres isolés hors forêt
+  if(!c.mapped && c.cover!=null && c.cover<0.5 && sp.milieu==="foret") f = c.cover>=0.1 ? MODEL.isolated : 0; // arbres isolés hors forêt (parcs, haies)
   // Planchers : la BD Forêt est dessinée à 0,5 ha près, un arbre hôte isolé lui échappe souvent
   if(f===0 && sp.milieu!=="ouvert" && c.mapped) f = k.has("lande") ? MODEL.floorLande*((c.cover??0.3)>=0.25?1:0.5) : MODEL.floorMis;
   return f;
@@ -1764,7 +1777,7 @@ function reliefFactor(sp, c, dryness){
   const base = sp.expo==="chaud" ? -0.10 : sp.expo==="frais" ? 0.14 : 0.06;
   let f = 1 + base*north*sw*(0.5 + dryness);
   if(c.tpi!=null){
-    if(sp.expo!=="chaud"){ if(c.tpi < -8) f *= 1 + 0.10*(0.5+dryness); else if(c.tpi > 12) f *= 1 - 0.08*(0.5+dryness); }
+    if(sp.expo!=="chaud"){ if(c.tpi < -8) f *= 1 + MODEL.creux*(0.5+dryness); else if(c.tpi > 12) f *= 1 - 0.08*(0.5+dryness); }
     else { if(c.tpi > 12) f *= 1.04; }
   }
   if(sp.humide){
@@ -2001,7 +2014,7 @@ if(window.ResizeObserver) new ResizeObserver(refreshMap).observe(document.getEle
 /* ============================================================
    Analyse
    ============================================================ */
-const S = {species:[], mode:"meteo", day:0, month:null, grid:null, forest:[], soilOk:false, land:"tous", pubOk:false};
+const S = {species:[], mode:"meteo", day:0, month:null, grid:null, forest:[], soilOk:false, land:"tous", access:"tous", pathsOk:false, pubOk:false};
 SPECIES = mergeSpecies();
 
 /* Forêts publiques (ONF, via la Géoplateforme) : l’image de la couche est lue pixel par pixel sur la grille */
@@ -2701,8 +2714,8 @@ async function gbifCounts(lat, lon){
 }
 let pickCounts = null;
 /* Choix des champignons : obligatoire avant le premier scan, mémorisé ensuite */
-function saveMySpecies(){ try{ localStorage.setItem("mySpecies", JSON.stringify(S.allMode && !S.species.length ? {all:true} : S.species)); }catch(e){} }
-function loadMySpecies(){ try{ const v=JSON.parse(localStorage.getItem("mySpecies")); if(Array.isArray(v)){ S.species=v.slice(0,3); S.allMode=false; } else if(v && v.all){ S.species=[]; S.allMode=true; } }catch(e){} }
+function saveMySpecies(){ try{ localStorage.setItem("mySpecies", JSON.stringify(!S.species.length && S.allMode ? (S.allMode===true ? {all:true} : {phares:true}) : S.species)); }catch(e){} }
+function loadMySpecies(){ try{ const v=JSON.parse(localStorage.getItem("mySpecies")); if(Array.isArray(v)){ S.species=v.slice(0,3); S.allMode=false; } else if(v && v.phares){ S.species=[]; S.allMode="phares"; } else if(v && v.all){ S.species=[]; S.allMode=true; } }catch(e){} }
 const hasChoice = () => S.species.length>0 || !!S.allMode;
 function lastScanCenter(){ try{ return JSON.parse(localStorage.getItem("lastScanCenter")); }catch(e){ return null; } }
 function needPick(lat, lon){
@@ -2716,7 +2729,7 @@ function scanWithPick(onStart, onEnd){
   const go = ()=>{ onStart && onStart(); analyze(USER_SCAN).finally(()=>{ onEnd && onEnd(); }); };
   if(why) openPicker(go, why==="far"); else go();
 }
-const countLabel = () => S.species.length ? `${S.species.length} sur 3 choisis` : (S.allMode ? "tous les champignons" : "");
+const countLabel = () => S.species.length ? `${S.species.length} sur 3 choisis` : (S.allMode===true ? "tous les champignons" : S.allMode ? "espèces phares" : "");
 let pickThen = null;
 function openPicker(then, far=false){
   pickThen = then || null; $("#pk-new").hidden = !(far===true || far==="far");
@@ -2729,8 +2742,10 @@ function openPicker(then, far=false){
     const lset = new Set(local.map(x=>x.id));
     const top = list.filter(sp=>prio(sp.id)<16 && !lset.has(sp.id)), rest = list.filter(sp=>prio(sp.id)>=16 && !lset.has(sp.id));
     const row = sp => `<label><input type="checkbox" value="${sp.id}" ${isSel(sp.id)?"checked":""}>${esc(sp.nom)}${sp.mois.includes(m)?' <span class="season" title="de saison"></span>':""}<em>${counts && counts[sp.id] ? `${fmt(counts[sp.id])} obs.` : esc(sp.comest)}</em></label>`;
-    const allChecked = checked.size ? checked.has("__all") : (S.allMode && !S.species.length);
-    $("#pk-list").innerHTML = `<label class="allrow"><input type="checkbox" value="__all" ${allChecked ? "checked":""}>Tous les champignons<em>découvrir la zone</em></label>`
+    const allChecked = checked.size ? checked.has("__all") : (S.allMode===true && !S.species.length);
+    const phChecked = checked.size ? checked.has("__phares") : (!S.species.length && S.allMode!==true);
+    $("#pk-list").innerHTML = `<label class="allrow"><input type="checkbox" value="__phares" ${phChecked ? "checked":""}>Les espèces phares<em>cèpes, girolle, chanterelle en tube, trompette, morille</em></label>`
+      + `<label class="allrow"><input type="checkbox" value="__all" ${allChecked ? "checked":""}>Tous les champignons<em>y compris ceux qui poussent partout</em></label>`
       + (local.length ? `<p class="sep">Les plus observés autour d’ici (observations naturalistes GBIF)</p>` + local.map(row).join("") : (counts===null ? `<p class="sep" id="pk-wait">Recherche des espèces observées autour d’ici…</p>` : ""))
       + `<p class="sep">Les plus recherchés</p>` + top.map(row).join("") + `<p class="sep">Espèces plus communes ou moins recherchées</p>` + rest.map(row).join("");
     updatePickOk();
@@ -2743,16 +2758,16 @@ function openPicker(then, far=false){
 }
 function updatePickOk(){ const n=document.querySelectorAll("#pk-list input:checked").length; $("#pk-ok").disabled = n===0; $("#pk-ok").textContent = (pickThen?"Scanner":"Valider") + (n?` (${n})`:""); }
 $("#pk-list").addEventListener("change", e=>{
-  const all = document.querySelector('#pk-list input[value="__all"]');
-  if(e.target===all){ if(all.checked) document.querySelectorAll('#pk-list input:not([value="__all"])').forEach(i=>i.checked=false); }
-  else { if(e.target.checked) all.checked=false;
-    if(document.querySelectorAll('#pk-list input:not([value="__all"]):checked').length>3){ e.target.checked=false; banner.show("Trois champignons au maximum."); } }
+  const all = document.querySelector('#pk-list input[value="__all"]'), ph = document.querySelector('#pk-list input[value="__phares"]');
+  if(e.target===all || e.target===ph){ if(e.target.checked) document.querySelectorAll('#pk-list input').forEach(i=>{ if(i!==e.target) i.checked=false; }); }
+  else { if(e.target.checked){ all.checked=false; ph.checked=false; }
+    if(document.querySelectorAll('#pk-list input:not([value^="__"]):checked').length>3){ e.target.checked=false; banner.show("Trois champignons au maximum."); } }
   updatePickOk();
 });
 $("#pk-cancel").addEventListener("click", ()=>{ $("#sppick").hidden=true; pickThen=null; });
 $("#pk-ok").addEventListener("click", ()=>{
-  S.species=[...document.querySelectorAll('#pk-list input:not([value="__all"]):checked')].map(i=>i.value).slice(0,3);
-  S.allMode = !S.species.length; saveMySpecies();
+  S.species=[...document.querySelectorAll('#pk-list input:not([value^="__"]):checked')].map(i=>i.value).slice(0,3);
+  S.allMode = S.species.length ? false : (document.querySelector('#pk-list input[value="__all"]').checked ? true : "phares"); saveMySpecies();
   $("#sppick").hidden=true; buildSpecies(); render();
   const f=pickThen; pickThen=null; if(f) f();
 });
@@ -2873,7 +2888,7 @@ async function loadWater(b){
   }
   return feats;
 }
-function waterDistance(cells, rows, cols, b, cellM, feats){
+function distField(rows, cols, b, cellM, feats){
   const N=rows*cols, D=new Float64Array(N).fill(Infinity), K=new Array(N).fill(null), Q=[];
   const mark=(lon,lat,f)=>{ const c=Math.floor((lon-b.w)/(b.e-b.w)*cols), r=Math.floor((lat-b.s)/(b.n-b.s)*rows); if(r<0||c<0||r>=rows||c>=cols) return; const i=r*cols+c; if(D[i]>0){ D[i]=0; K[i]=f; Q.push(i); } };
   const line=(pts,f)=>{ for(let i=0;i<pts.length;i++){ mark(pts[i][0],pts[i][1],f); if(i){ const [x0,y0]=pts[i-1],[x1,y1]=pts[i], n=Math.ceil(Math.hypot((x1-x0)/(b.e-b.w)*cols,(y1-y0)/(b.n-b.s)*rows)*2); for(let k=1;k<n;k++) mark(x0+(x1-x0)*k/n, y0+(y1-y0)*k/n, f); } } };
@@ -2884,8 +2899,38 @@ function waterDistance(cells, rows, cols, b, cellM, feats){
   for(let h=0; h<Q.length; h++){ const i=Q[h], r=Math.floor(i/cols), c=i%cols;
     for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue; const rr=r+dr, cc=c+dc; if(rr<0||cc<0||rr>=rows||cc>=cols) continue;
       const j=rr*cols+cc, nd=D[i]+(dr&&dc?1.414:1)*cellM; if(nd<D[j]){ D[j]=nd; K[j]=K[i]; Q.push(j); } } }
+  return {D,K};
+}
+function waterDistance(cells, rows, cols, b, cellM, feats){
+  const {D,K}=distField(rows, cols, b, cellM, feats);
   cells.forEach((x,i)=>{ x.waterD = isFinite(D[i]) ? Math.max(cellM/2, D[i]) : null; x.waterKind = K[i] ? K[i].kind : null; x.waterNom = K[i] ? K[i].nom : null; });
 }
+/* Accès : routes, chemins et sentiers de la BD TOPO (IGN). Ils servent à filtrer et à informer, jamais à la note :
+   les trouvailles publiées sont surtout faites près des chemins parce que c’est là que les gens marchent, pas parce que les champignons y poussent mieux. */
+const PATH_MAX_KM2 = 150, ACCESS_M = 300;
+async function loadPaths(b){
+  const kx=Math.cos((b.s+b.n)/2*Math.PI/180), km2=(b.e-b.w)*111.32*kx*(b.n-b.s)*110.57;
+  if(km2>PATH_MAX_KM2) throw new Error("zone trop grande pour les chemins");
+  const feats=[];
+  for(let page=0; page<4; page++){
+    const js=await fetchJSON("https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:troncon_de_route"
+      +"&OUTPUTFORMAT=application/json&SRSNAME=urn:ogc:def:crs:EPSG::4326&PROPERTYNAME=nature,prive,geometrie&COUNT=5000&STARTINDEX="+(page*5000)
+      +`&BBOX=${b.s},${b.w},${b.n},${b.e},urn:ogc:def:crs:EPSG::4326`,{},30000);
+    const fs=js.features||[];
+    for(const f of fs){ const g=f.geometry, pr=f.properties||{}; if(!g) continue;
+      const nat=String(pr.nature||""); if(/autorout|bretelle/i.test(nat)) continue;
+      if(pr.prive===true || pr.prive==="true") continue; // voie privée : pas un accès
+      const c0=firstCoord(g.coordinates); if(Math.abs(c0[0]-b.s) < Math.abs(c0[0]-b.w)) g.coordinates=swapCoords(g.coordinates);
+      feats.push({g, kind: /sentier|escalier/i.test(nat) ? "sentier" : /chemin|empierr/i.test(nat) ? "chemin" : "route"}); }
+    if(fs.length<5000) break;
+  }
+  return feats;
+}
+function pathDistance(cells, rows, cols, b, cellM, feats){
+  const {D,K}=distField(rows, cols, b, cellM, feats);
+  cells.forEach((x,i)=>{ x.pathD = isFinite(D[i]) ? Math.max(cellM/2, D[i]) : Infinity; x.pathKind = K[i] ? K[i].kind : null; });
+}
+const accessOk = c => S.access!=="proche" || !S.pathsOk || (c.pathD!=null && c.pathD<=ACCESS_M);
 function waterFactor(sp, c){
   if(c.waterD==null) return 1;
   if(sp.id==="morille") return c.waterD<120 ? 1.2 : c.waterD<250 ? 1.08 : 1; // ripisylves
@@ -2934,7 +2979,7 @@ const obsLayer = obsLayerRef;
 async function loadObservations(b){
   obsLayer.clearLayers(); S.obs=[];
   // Toutes les espèces sont demandées (elles servent de preuves au calcul) ; seules les espèces choisies sont dessinées
-  const keys=await gbifKeys(), ids = S.species.length ? S.species : [...SPECIES].sort((a,c)=>prio(a.id)-prio(c.id)).slice(0,10).map(x=>x.id);
+  const keys=await gbifKeys(), ids = S.species.length ? S.species : S.allMode===true ? [...SPECIES].sort((a,c)=>prio(a.id)-prio(c.id)).slice(0,10).map(x=>x.id) : PHARES;
   const sp = SPECIES, tk=[];
   for(const x of sp){ const k=keys[x.latin]; if(k) tk.push([k.key,x]); }
   if(!tk.length) return 0;
@@ -3040,6 +3085,7 @@ async function analyze(origin){
     const meteoP = (!W.ok || haversine(CENTER,[cLat,cLon]) > 12000) ? setArea(cLat, cLon) : Promise.resolve();
     const legacyP = loadLegacy(cLat, cLon).then(v=>{ S.legacy=v; S.legacyOk=true; }).catch(e=>{ console.warn("Historique climatique", e); S.legacy=null; S.legacyOk=false; });
     const waterP = loadWater(b).then(f=>{ S.waterOk=true; return f; }).catch(e=>{ console.warn("Cours d’eau", e); S.waterOk=false; return null; });
+    const pathsP = loadPaths(b).then(f=>{ S.pathsOk=true; return f; }).catch(e=>{ console.warn("Chemins", e); S.pathsOk=false; return null; });
     const lossP = loadLoss(b, cols, rows).then(l=>{ S.lossOk=true; return l; }).catch(e=>{ console.warn("Pertes de couvert", e); S.lossOk=false; return null; });
     S.late = []; S.incomplete = false; S.timing = null; S.scanT0 = Date.now();
     const fireP = loadFires(b).then(f=>{ S.fireOk=true; return f; }).catch(e=>{ console.warn("Incendies EFFIS", e); S.fireOk=false; return []; });
@@ -3093,8 +3139,9 @@ async function analyze(origin){
       for(const x of cells){ x.fireY=null; x.fireDate=null;
         for(const f of fires){ if(x.lon<f.bbox[0]||x.lon>f.bbox[2]||x.lat<f.bbox[1]||x.lat>f.bbox[3]) continue; if(geomContains(f.geom,x.lon,x.lat) && (x.fireY==null || f.years<x.fireY)){ x.fireY=f.years; x.fireDate=f.date; } } }
       S.nFire = cells.filter(x=>x.fireY!=null).length;
-      const [wf, loss] = await Promise.all([capped(waterP, null, "Cours d’eau"), capped(lossP, null, "Coupes récentes")]);
+      const [wf, loss, pf] = await Promise.all([capped(waterP, null, "Cours d’eau"), capped(lossP, null, "Coupes récentes"), capped(pathsP, null, "Chemins")]);
       if(wf){ waterDistance(cells, rows, cols, b, cellM, wf); drawWater(wf); } else cells.forEach(x=>{ x.waterD=null; x.waterKind=null; });
+      if(pf){ pathDistance(cells, rows, cols, b, cellM, pf); } else { S.pathsOk=false; cells.forEach(x=>{ x.pathD=null; x.pathKind=null; }); }
       cells.forEach((x,i)=>{ x.lossR = loss ? loss.recent[i] : 0; x.lossO = loss ? loss.older[i] : 0; });
       S.nLoss = cells.filter(x=>(x.lossR>0.2 || x.lossO>0.2) && !(x.cover!=null && x.cover<0.25)).length; }
 
@@ -3144,7 +3191,7 @@ async function analyze(origin){
     const slow = S.timing ? Object.entries(S.timing).filter(([k,v])=>typeof v==="number").sort((a,c)=>c[1]-a[1])[0] : null;
     const timeTxt = `Scan en ${tScan} s${reuse?" (terrain déjà connu)":""}.${slow && slow[1]>=8 ? ` Source la plus lente : ${slow[0]} (${fmt(slow[1])} s).` : ""}${S.late && S.late.length ? ` Trop lent, ignoré pour ce scan : ${S.late.join(", ")} ; il sera retenté au prochain scan.` : ""} `;
     try{ localStorage.setItem("lastScanTiming", JSON.stringify({t:Date.now(), total:tScan, timing:S.timing||null, late:S.late||[]})); }catch(e){}
-    setStatus(timeTxt + `${fmt(cells.length)} mailles de ${fmt(cellM)} m analysées${S.altiSrc && S.altiSrc!=="IGN" ? ` (altitudes : ${S.altiSrc})` : ""}, dont ${fmt(100*nf/cells.length)} % en forêt. ${S.soilOk?"pH et sable : SoilGrids.":"SoilGrids n’a pas répondu : pH estimé d’après les arbres."} ${S.geoOk?"Roche : BRGM au millionième.":"Roche (BRGM) indisponible."} ${S.solsOk?"Sols : carte INRAE.":"Carte des sols INRAE indisponible."} ${S.lidarOk?"Hauteur des arbres : LiDAR HD.":"LiDAR HD indisponible ici."} ${legacyText()?`Climat des 12 derniers mois : ${legacyText().split(" :")[0]}. `:""}${S.nFire?`${fmt(100*S.nFire/cells.length)} % de la zone a brûlé ces dernières années. `:""}${S.nLoss?`${fmt(100*S.nLoss/cells.length)} % coupé ou dépéri récemment. `:""}Zones bâties exclues : ${fmt(100*cells.filter(x=>isBuilt(x)).length/cells.length)} % (BD TOPO ${S.urbanOk?"✓":"✗"}, Corine ${S.clcOk?"✓":"✗"}, toits ${S.batiOk?"✓":"✗"} ; historique climatique ${S.legacyOk?"✓":"✗"}, incendies ${S.fireOk?"✓":"✗"}, cours d’eau ${S.waterOk?"✓":"✗"}, coupes ${S.lossOk?"✓":"✗"}). Cliquez sur la carte pour le détail.`);
+    setStatus(timeTxt + `${fmt(cells.length)} mailles de ${fmt(cellM)} m analysées${S.altiSrc && S.altiSrc!=="IGN" ? ` (altitudes : ${S.altiSrc})` : ""}, dont ${fmt(100*nf/cells.length)} % en forêt. ${S.soilOk?"pH et sable : SoilGrids.":"SoilGrids n’a pas répondu : pH estimé d’après les arbres."} ${S.geoOk?"Roche : BRGM au millionième.":"Roche (BRGM) indisponible."} ${S.solsOk?"Sols : carte INRAE.":"Carte des sols INRAE indisponible."} ${S.lidarOk?"Hauteur des arbres : LiDAR HD.":"LiDAR HD indisponible ici."} ${legacyText()?`Climat des 12 derniers mois : ${legacyText().split(" :")[0]}. `:""}${S.nFire?`${fmt(100*S.nFire/cells.length)} % de la zone a brûlé ces dernières années. `:""}${S.nLoss?`${fmt(100*S.nLoss/cells.length)} % coupé ou dépéri récemment. `:""}Zones bâties exclues : ${fmt(100*cells.filter(x=>isBuilt(x)).length/cells.length)} % (BD TOPO ${S.urbanOk?"✓":"✗"}, Corine ${S.clcOk?"✓":"✗"}, toits ${S.batiOk?"✓":"✗"} ; historique climatique ${S.legacyOk?"✓":"✗"}, incendies ${S.fireOk?"✓":"✗"}, cours d’eau ${S.waterOk?"✓":"✗"}, chemins ${S.pathsOk?"✓":"✗"}, coupes ${S.lossOk?"✓":"✗"}). Cliquez sur la carte pour le détail.`);
     { const when=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); $("#zonesub").textContent=`Scannée à ${when} · ${fmt(cells.length)} mailles de ${fmt(cellM)} m`; $("#zname").textContent = Z && Z.court || "Zone scannée";
       placeName(cLat,cLon).then(n=>{ if(n) $("#zname").textContent = n.split(",").pop().trim() || n; }).catch(()=>{}); updateSummary(); }
   }catch(e){
@@ -3183,22 +3230,24 @@ function proofFactor(sp, c){
     for(const [r,v] of MODEL.proof){ if(d<=r){ const vv = o.kind==="carnet" ? Math.min(0.8, v+0.15) : v; if(vv>best.v) best={v:vv, d, kind:o.kind, date:o.date}; break; } } }
   return best;
 }
-/* Note « Moment » apprise (girolles et cèpes) — modèle cas-témoins conditionnel entraîné sur 464 trouvailles datées
-   (GBIF + FongiBase, Hérault, Gard, Cévennes, 1977-2026) et la météo réelle des stations Météo-France :
-   le jour de la trouvaille comparé aux autres jours de la même saison au même endroit. Validation sur des années mises de côté. */
-const MOMENT_ML = {"girolle":{"n":["log_R0_3","log_R4_10","log_R11_20","log_R21_30","log_R31_45","big30","big10_20","dsb","dsb2","Tm20","Tm20_2","Tx7","Tx7_2","Tn7","frost7","hot30","WB26","s1","c1","s1a","c1a","s2","c2","s2a","c2a"],"b":[-0.000686,0.148029,0.099688,-0.081179,0.058528,-0.000646,-0.00517,-0.316252,0.077385,-0.011673,-0.026884,-0.008306,-0.010459,0.144381,-0.185835,-0.197264,-0.109808,-1.810908,-0.900363,-0.122756,-0.435328,-0.549136,0.519578,-0.142017,-0.007785],"c0":0.98351},"cepes":{"n":["log_R0_3","log_R4_10","log_R11_20","log_R21_30","log_R31_45","big30","big10_20","dsb","dsb2","Tm20","Tm20_2","Tx7","Tx7_2","Tn7","frost7","hot30","WB26","s1","c1","s1a","c1a","s2","c2","s2a","c2a"],"b":[0.016185,0.119114,0.272861,0.19963,0.180617,0.046171,0.000519,0.232112,-0.035308,0.261549,-0.054178,-0.074097,0.005042,0.068506,-0.064872,-0.20842,-0.102751,-2.306922,-1.101092,-1.130428,-1.147884,-0.987308,-0.401337,-1.186576,-0.521088],"c0":6.16149},"cal":{"cepes":[[0.25,0.24],[0.5,0.4],[1,1.3],[2,1.75],[4,2.6],[1000000000.0,5.7]],"girolle":[[0.25,0.2],[0.5,0.55],[1,1.1],[2,2.2],[1000000000.0,2.3]]}};
-const ML_GROUP = id => id==="girolle" ? "girolle" : (id==="cepe-bordeaux"||id==="cepe-bronze"||id==="cepe-ete"||id==="cepe-pins") ? "cepes" : null;
+/* Note « Moment » apprise, 30 espèces — modèle cas-témoins conditionnel par espèce, entraîné sur 16 442 trouvailles datées
+   de toute la France (GBIF + FongiBase) et la météo réelle des stations Météo-France (station la plus proche, température
+   ramenée à l’altitude) : le jour de la trouvaille comparé aux autres jours de la même année au même endroit.
+   Validé sur des années mises de côté ; « cal » donne, pour chaque rapport annoncé, le rapport réellement observé. */
+const MOMENT_ML = {"n":["log_R0_3","log_R4_10","log_R11_20","log_R21_30","log_R31_45","big30","big10_20","dsb","dsb2","Tm20","Tm20_2","Tx7","Tx7_2","Tn7","frost7","hot30","WB26","s1","c1","s1a","c1a","s2","c2","s2a","c2a","s1l","c1l"],"m":{"cepe-bronze":{"b":[0.034224,0.096541,0.452631,0.342808,-0.148252,0.019334,0.04577,0.666761,-0.196757,0.240396,-0.045676,0.004334,-0.005385,0.010322,0.211578,-0.070174,0.082813,-2.628055,-2.032854,0.158941,-0.411147,-0.48056,-0.481378,0.029256,-0.058422,-0.334865,-0.471701],"c0":6.91398,"cal":[[0.25,0.08],[0.5,0.6],[1,0.6],[2,1.6],[4,3.2],[1000000000.0,6.33]],"auc":0.864,"win":0.756,"n":590},"cepe-ete":{"b":[-0.037885,0.085287,0.58735,0.241009,0.051416,0.034701,-0.06116,-0.090016,-0.020453,0.24475,-0.030495,0.040051,-0.026246,0.1071,0.319096,-0.077192,-0.063866,-1.649809,-1.669845,-0.620449,-0.374531,-0.510631,0.002426,0.086788,0.344583,-0.189274,-0.281892],"c0":7.49195,"cal":[[0.25,0.12],[0.5,0.38],[1,0.86],[2,2.12],[4,2.4],[1000000000.0,4.64]],"auc":0.814,"win":0.705,"n":594},"cepe-bordeaux":{"b":[-0.030479,0.070432,0.242742,0.18664,0.007269,-0.00417,-0.090245,0.452274,-0.103415,0.113387,-0.072526,-0.0185,0.005551,0.034323,-0.117934,-0.068256,0.222873,-2.818708,-1.21931,0.063559,-0.167637,-0.37897,-1.228191,0.694519,-0.073887,-0.349236,-0.909458],"c0":4.18847,"cal":[[0.25,0.09],[0.5,0.27],[1,0.55],[2,1.95],[4,2.99],[1000000000.0,7.21]],"auc":0.891,"win":0.735,"n":588},"oronge":{"b":[0.087785,0.070812,0.220669,0.610723,0.004263,0.059821,0.176154,0.279409,-0.10684,0.179274,-0.099763,0.133084,-0.015722,0.086368,0.241639,-0.122745,0.047895,-2.504201,-0.943142,-0.076777,0.425994,1.005493,-0.79559,0.193644,-0.050987,0.493025,-0.077574],"c0":8.06161,"cal":[[0.25,0.11],[0.5,0.72],[1,0.72],[2,1.89],[4,3.19],[1000000000.0,8.46]],"auc":0.903,"win":0.805,"n":567},"girolle":{"b":[0.133401,0.210491,0.241147,0.075732,0.14304,0.030668,-0.05848,0.237384,-0.054828,0.021475,0.028245,0.016411,-0.022836,-0.019462,-0.141443,-0.1503,-0.154697,-2.968289,-2.211786,-0.621143,-0.370081,-0.721945,-0.0613,0.327072,0.031843,-1.030687,-0.737162],"c0":4.66466,"cal":[[0.25,0.13],[0.5,0.69],[1,1.39],[2,2.02],[4,2.66],[1000000000.0,3.31]],"auc":0.798,"win":0.642,"n":585},"hygrophore-rougissant":{"b":[-0.058139,0.010938,0.101121,0.080575,0.575267,0.184617,-0.167417,0.198488,-0.084406,0.133016,-0.050808,0.004166,-0.0204,0.037545,-0.211247,-0.120716,0.006371,-2.560518,0.752382,-0.546842,-0.41029,-0.496598,-1.735773,0.257376,-1.346113,-0.761036,-2.297766],"c0":6.4107,"cal":[[0.25,0.11],[0.5,0.9],[1,2.3],[2,3.52],[4,6.48],[1000000000.0,8.36]],"auc":0.918,"win":0.735,"n":387},"russule-charbonniere":{"b":[0.054715,0.074749,0.065564,0.187385,0.351478,0.012826,0.107061,0.123476,-0.023456,0.141706,-0.006132,0.06933,-0.023993,-0.052285,-0.064537,-0.15622,-0.05481,-2.762352,-2.275462,-0.889698,-1.285604,-0.851497,-0.433101,-0.093,0.025691,-0.435438,-0.529307],"c0":6.03124,"cal":[[0.25,0.14],[0.5,0.58],[1,1],[2,1.89],[4,3.69],[1000000000.0,3.69]],"auc":0.808,"win":0.665,"n":591},"pied-mouton":{"b":[0.042672,-0.029219,0.018242,0.131287,0.242025,-0.058086,0.052827,0.11674,-0.039746,0.06521,-0.033807,0.035691,-0.013097,0.015095,-0.060695,-0.112648,0.033914,-2.687556,-0.553538,-0.32687,-0.837938,0.06531,-0.394525,0.468327,-0.334715,-0.981104,-1.183708],"c0":3.56559,"cal":[[0.25,0.07],[0.5,0.62],[1,1.27],[2,2.5],[4,3.38],[1000000000.0,4.43]],"auc":0.853,"win":0.651,"n":579},"trompette":{"b":[0.019865,0.159749,0.174002,0.20832,0.384993,-0.003895,0.048962,0.055288,0.007271,0.036368,-0.042167,0.075636,-0.03282,0.072156,0.105635,-0.17358,-0.063818,-3.66808,-1.100106,0.148279,0.250487,-0.419753,-0.42121,0.760304,-0.211732,-0.953481,-0.791796],"c0":6.30718,"cal":[[0.25,0.07],[0.5,0.53],[1,1.29],[2,1.93],[4,3.58],[1000000000.0,5.47]],"auc":0.884,"win":0.698,"n":590},"lactaire-sanguin":{"b":[0.034263,0.029801,0.081086,0.102011,0.402646,0.152187,-0.029078,0.118494,-0.030156,0.101713,-0.059757,0.100641,0.002414,-0.104809,-0.11796,-0.01837,-0.014804,-2.895061,0.668938,-0.12277,0.185176,-1.275312,-1.726572,0.913406,-1.434212,-0.753608,-1.221231],"c0":6.86498,"cal":[[0.25,0.07],[0.5,0.46],[1,1.26],[2,2.75],[4,4.89],[1000000000.0,9.4]],"auc":0.92,"win":0.76,"n":432},"lactaire-delicieux":{"b":[0.125199,0.112254,0.101512,0.193582,0.185636,0.031415,0.020264,0.084704,-0.042043,0.176898,-0.132609,0.095272,-0.019181,-0.059435,-0.165366,-0.043968,-0.085689,-2.823784,-0.229411,-0.009958,-0.83119,-0.355552,-0.546463,0.160059,0.208235,-0.085333,-0.754467],"c0":4.37519,"cal":[[0.25,0.05],[0.5,0.57],[1,0.84],[2,1.58],[4,3.38],[1000000000.0,6.38]],"auc":0.899,"win":0.692,"n":582},"bolet-jaune-pins":{"b":[-0.012892,0.071455,0.177404,0.282885,0.026155,0.014014,0.017223,0.205796,-0.052374,0.155055,-0.110061,0.041162,-0.016726,0.013011,-0.064452,0.053698,-0.123522,-3.076342,-0.85948,-0.07685,-0.070938,-1.071624,-1.428177,0.798892,-1.075932,-0.90585,-0.824748],"c0":4.52064,"cal":[[0.25,0.09],[0.5,0.46],[1,1.04],[2,1.95],[4,4.28],[1000000000.0,7.29]],"auc":0.895,"win":0.724,"n":586},"pied-bleu":{"b":[-0.015731,0.003194,0.131895,0.166677,0.168874,0.029883,0.024182,0.109928,-0.022788,0.153186,-0.102651,0.040708,-0.031474,0.147345,-0.094249,-0.021353,0.071108,-2.068205,0.381242,-1.02831,-1.445588,-1.340029,-1.56106,0.008171,-0.433076,-0.723941,-1.382984],"c0":4.78008,"cal":[[0.25,0.08],[0.5,0.5],[1,0.59],[2,2.15],[4,4.81],[1000000000.0,7.53]],"auc":0.906,"win":0.715,"n":580},"clitocybe-geotrope":{"b":[0.037653,0.079484,0.196629,0.145714,0.132213,0.016759,-0.101752,0.575296,-0.132383,0.139547,-0.08141,0.117755,-0.044566,0.087942,0.020187,-0.214085,-0.01335,-2.478125,0.384983,-0.887237,-1.224238,-0.921231,-0.212798,0.190215,-0.506977,-0.996468,-0.578347],"c0":5.62365,"cal":[[0.25,0.06],[0.5,0.42],[1,1.32],[2,2.47],[4,4.8],[1000000000.0,5.85]],"auc":0.902,"win":0.67,"n":589},"coulemelle":{"b":[0.00836,0.136141,0.303169,0.04568,-0.033208,-0.006469,0.059778,0.324364,-0.091123,0.132682,-0.085049,0.006604,-0.007479,0.010376,-0.145651,-0.025975,-0.047212,-2.749701,-0.662751,-0.494488,-0.528425,-0.294921,-0.817765,0.620695,0.24607,-0.510278,-0.768147],"c0":3.44594,"cal":[[0.25,0.07],[0.5,0.3],[1,0.88],[2,1.56],[4,4.02],[1000000000.0,6.4]],"auc":0.891,"win":0.719,"n":593},"langue-boeuf":{"b":[0.041787,-0.026208,-0.03459,-0.03093,-0.096934,0.021403,0.018542,0.165341,-0.044435,0.037165,-0.00939,0.09802,-0.030017,-0.005158,0.137975,-0.026523,0.215598,-2.249483,-0.982284,1.058423,0.025032,0.619048,-1.0758,0.565621,-0.000388,0.561567,-0.412198],"c0":2.97984,"cal":[[0.25,0.06],[0.5,0.36],[1,0.7],[2,1.74],[4,3.13],[1000000000.0,5.89]],"auc":0.886,"win":0.707,"n":595},"rose-pres":{"b":[0.148554,0.262936,0.279227,-0.001199,-0.168711,-0.020911,-0.051667,0.211495,-0.072285,0.103966,-0.082878,0.000288,-0.029838,0.11155,-0.145699,0.022261,-0.19023,-2.178529,-0.6425,0.484278,0.343966,-0.165596,-0.662365,0.649029,0.00728,0.029212,-0.285803],"c0":2.39335,"cal":[[0.25,0.11],[0.5,0.3],[1,0.67],[2,1.9],[4,2.87],[1000000000.0,6.63]],"auc":0.867,"win":0.715,"n":591},"pleurote-panicaut":{"b":[0.13287,0.29175,-0.068829,0.037673,0.066866,0.008712,0.204804,0.028416,-0.01911,0.179818,-0.108744,0.168299,-0.031023,-0.060213,-0.24599,0.225136,-0.214584,-1.477328,0.77354,-0.240003,-0.747406,-1.712648,-1.611855,0.706545,-0.019579,0.866568,0.151743],"c0":5.48382,"cal":[[0.25,0.11],[0.5,0.42],[1,0.72],[2,1.91],[4,2.65],[1000000000.0,7.23]],"auc":0.895,"win":0.755,"n":193},"saint-georges":{"b":[0.223894,0.339017,0.349042,0.189296,0.160509,-0.056578,-0.021386,0.114708,-0.001711,0.162494,-0.061249,-0.03363,0.004054,0.047796,0.050286,-0.079985,-0.075312,1.210314,-2.52505,-0.60258,-2.085722,-2.007211,-1.984202,0.056953,-0.45588,-0.678099,-0.770072],"c0":7.44858,"cal":[[0.25,0.12],[0.5,0.66],[1,2.21],[2,2.47],[4,5.4],[1000000000.0,7.12]],"auc":0.899,"win":0.76,"n":592},"morille":{"b":[-0.046729,0.207694,0.218514,0.096522,0.180819,-0.014288,-0.086073,0.161805,-0.012176,0.155138,-0.053178,0.047575,-0.023195,0.04366,-0.058699,0.072065,-0.047873,2.329664,-0.578754,0.123377,-1.643446,-2.23083,-2.931336,-0.449609,0.026877,-0.609923,-1.844128],"c0":7.06407,"cal":[[0.25,0.09],[0.5,0.35],[1,0.77],[2,2.59],[4,6.43],[1000000000.0,8.63]],"auc":0.922,"win":0.774,"n":586},"cepe-pins":{"b":[-0.041319,0.035239,0.145831,0.340709,0.202584,-0.063568,0.093349,0.18749,-0.042717,0.218026,-0.067785,0.102295,-0.021718,0.020566,0.048961,-0.07416,0.241565,-2.617368,-2.06046,-0.409185,-0.801605,-1.443665,-0.671772,0.249647,-0.03531,-0.509545,-0.568876],"c0":7.29713,"cal":[[0.25,0.12],[0.5,0.36],[1,0.99],[2,1.34],[4,3.33],[1000000000.0,5.72]],"auc":0.839,"win":0.728,"n":472},"chanterelle-tube":{"b":[-0.04968,0.040735,-0.025461,0.062796,0.262959,0.037501,-0.055681,-0.080889,-0.003256,-0.020758,-0.02498,0.100672,-0.028907,0.058179,0.02454,-0.164958,0.153109,-2.5828,-0.411358,-0.458996,-1.063014,-0.197987,-1.305307,0.128883,-0.970043,-0.060965,-0.749607],"c0":4.08257,"cal":[[0.25,0.12],[0.5,1.04],[1,2.31],[2,3.8],[4,4.67],[1000000000.0,5.77]],"auc":0.88,"win":0.678,"n":587},"chanterelle-jaunissante":{"b":[-0.10247,0.097847,0.063044,0.143397,0.167844,-0.021524,0.000869,-0.049274,-0.019314,0.028376,0.008573,-0.000468,-0.008993,0.010236,-0.067448,-0.107793,-0.012623,-2.129706,-0.068438,-0.450346,-1.387893,-0.1132,-0.810817,0.159422,-0.694012,-0.787332,-1.599355],"c0":3.10194,"cal":[[0.25,0.12],[0.5,0.48],[1,1.51],[2,2.98],[4,4.22],[1000000000.0,5.42]],"auc":0.864,"win":0.641,"n":563},"lactaire-saumon":{"b":[0.037276,-0.010277,0.104035,0.086319,0.091754,0.001133,-0.119982,0.377879,-0.133741,0.182336,-0.093971,0.018055,-0.020082,0.051834,-0.12345,-0.182217,-0.01221,-3.129729,-0.63703,-0.231286,-0.585342,0.011436,-0.505478,0.171569,-0.59692,-0.797266,-0.124472],"c0":3.94583,"cal":[[0.25,0.08],[0.5,0.65],[1,1.21],[2,2.06],[4,4.24],[1000000000.0,5.68]],"auc":0.89,"win":0.715,"n":597},"bolet-bai":{"b":[-0.000359,-0.012076,0.097673,0.305123,0.171459,0.012321,-0.012969,0.060163,-0.038631,0.183533,-0.065807,0.056658,-0.027171,-0.000795,-0.014368,-0.165524,0.026294,-2.81569,-1.159345,-0.176681,-1.492811,-0.421087,-0.814954,0.146457,-0.142282,-0.144398,-1.315621],"c0":5.00138,"cal":[[0.25,0.09],[0.5,0.39],[1,0.66],[2,1.99],[4,3.39],[1000000000.0,6.02]],"auc":0.879,"win":0.71,"n":590},"bolet-pied-rouge":{"b":[0.019958,0.037277,0.119302,0.192608,0.12015,0.058427,0.053531,0.24354,-0.061898,0.021112,-0.00382,0.048587,-0.021452,-0.002432,-0.08748,-0.092398,0.011041,-2.68171,-2.128822,-0.308049,-0.85766,-0.778486,-0.468069,0.279906,0.174959,-0.634615,-1.010216],"c0":4.01877,"cal":[[0.25,0.12],[0.5,0.46],[1,1.09],[2,1.77],[4,3],[1000000000.0,4.52]],"auc":0.823,"win":0.672,"n":584},"russule-verdoyante":{"b":[0.029015,-0.077421,0.050998,0.146683,0.105437,-0.050965,0.153083,-0.241261,0.039198,0.20712,0.023872,0.026605,-0.010273,-0.048024,-0.503089,-0.086123,0.023441,-2.24279,-1.095748,0.715161,1.150772,0.263715,0.419617,1.404581,0.756857,-0.745616,-0.474145],"c0":6.48695,"cal":[[0.25,0.07],[0.5,0.73],[1,1.25],[2,1.81],[4,2.61],[1000000000.0,4.31]],"auc":0.838,"win":0.672,"n":586},"mousseron":{"b":[0.24248,0.340916,0.298521,0.174413,0.0152,-0.121102,0.033307,-0.063226,-0.003775,0.219135,-0.074406,0.022573,-0.032757,0.092428,0.03446,-0.034497,-0.063082,-1.387208,-1.447573,-0.107165,-0.694057,-1.25152,-0.727493,-0.135855,-0.037326,-0.44007,-0.480102],"c0":5.00599,"cal":[[0.25,0.1],[0.5,0.46],[1,0.83],[2,1.72],[4,3.19],[1000000000.0,4.57]],"auc":0.815,"win":0.714,"n":593},"hygrophore-mars":{"b":[0.003005,0.22152,0.255027,0.137088,0.098915,0.056749,-0.098836,-0.271479,0.070759,0.144752,-0.11267,0.119418,-0.007471,0.014539,0.039848,-0.052531,-0.004676,2.08704,0.919108,0.839649,-2.064759,0.265506,-1.505281,-0.847181,0.452321,-0.39025,-0.245199],"c0":6.46223,"cal":[[0.25,0.1],[0.5,1.43],[1,2.3],[2,3.91],[4,7.34],[1000000000.0,7.34]],"auc":0.898,"win":0.697,"n":294},"sparassis":{"b":[0.136775,0.122696,0.11573,0.018712,0.098989,0.099666,-0.031243,0.109291,-0.011564,0.10268,-0.073678,0.060254,-0.0173,0.001327,0.016446,-0.101343,-0.175278,-2.629961,-0.216649,0.254468,-0.411987,-0.041206,-0.797537,0.576716,0.124844,0.335996,-1.225569],"c0":3.80419,"cal":[[0.25,0.08],[0.5,0.34],[1,0.8],[2,1.71],[4,3.27],[1000000000.0,5.86]],"auc":0.876,"win":0.688,"n":586}}};
+const ML_GROUP = id => MOMENT_ML.m[id] ? id : null;
 // raw = [R0_3,R4_10,R11_20,R21_30,R31_45,big30,dsb,big10_20,Tm3,Tm7,Tm20,Tx7,Tn7,frost7,hot30,WB26]
-function mlTransform(raw, doy, alt){
+function mlTransform(raw, doy, alt, lat){
   const [R0_3,R4_10,R11_20,R21_30,R31_45,big30,dsb_,big10_20,Tm3,Tm7,Tm20,Tx7,Tn7,frost7,hot30,WB26] = raw;
-  const a=2*Math.PI*doy/365, al=(alt-700)/500, dsb=Math.min(dsb_,45)/10;
+  const a=2*Math.PI*doy/365, al=(alt-700)/500, la=(lat-46)/3, dsb=Math.min(dsb_,45)/10;
   return {log_R0_3:Math.log1p(R0_3), log_R4_10:Math.log1p(R4_10), log_R11_20:Math.log1p(R11_20), log_R21_30:Math.log1p(R21_30), log_R31_45:Math.log1p(R31_45),
     big30, big10_20, dsb, dsb2:dsb*dsb, Tm20, Tm20_2:Tm20*Tm20/10, Tx7, Tx7_2:Tx7*Tx7/10, Tn7, frost7, hot30, WB26:WB26/50,
-    s1:Math.sin(a), c1:Math.cos(a), s1a:Math.sin(a)*al, c1a:Math.cos(a)*al, s2:Math.sin(2*a), c2:Math.cos(2*a), s2a:Math.sin(2*a)*al, c2a:Math.cos(2*a)*al};
+    s1:Math.sin(a), c1:Math.cos(a), s1a:Math.sin(a)*al, c1a:Math.cos(a)*al, s2:Math.sin(2*a), c2:Math.cos(2*a), s2a:Math.sin(2*a)*al, c2a:Math.cos(2*a)*al,
+    s1l:Math.sin(a)*la, c1l:Math.cos(a)*la};
 }
-function mlRatio(group, raw, doy, alt){
-  const M=MOMENT_ML[group], f=mlTransform(raw, doy, alt); let e=0; M.n.forEach((n,i)=>{ e+=M.b[i]*f[n]; });
-  const r=Math.exp(e-M.c0); let rc=r; for(const [hi,v] of MOMENT_ML.cal[group]){ if(r<hi){ rc=v; break; } }
+function mlRatio(id, raw, doy, alt, lat){
+  const M=MOMENT_ML.m[id], f=mlTransform(raw, doy, alt, lat); let e=0; MOMENT_ML.n.forEach((n,i)=>{ e+=M.b[i]*f[n]; });
+  const r=Math.exp(e-M.c0); let rc=r; for(const [hi,v] of M.cal){ if(r<hi){ rc=v; break; } }
   return {r, rc};
 }
 const _mlCache = new Map();
@@ -3222,7 +3271,7 @@ function mlMomentCell(sp, c){
     for(const [i,w] of c.ww){ const p=W.pts[i]; const r=mlRawAt(p, d, -0.0065*(c.alt-p.elev), c.lat); if(r.some(v=>isNaN(v))) continue; r.forEach((v,j)=>raw[j]+=w*v); tw+=w; }
     if(tw<0.5) return null; raw=raw.map(v=>v/tw); if(_mlCache.size>20000) _mlCache.clear(); _mlCache.set(key, raw); }
   const dt=new Date(W.days[d]+"T12:00:00Z"), doy=Math.round((dt-Date.UTC(dt.getUTCFullYear(),0,1))/864e5);
-  return mlRatio(grp, raw, doy, c.alt);
+  return mlRatio(grp, raw, doy, c.alt, c.lat);
 }
 function scoreCell(sp, c, stats, month, wx){
   const w = wx !== undefined ? wx : cellWx(c, stats);
@@ -3251,18 +3300,20 @@ map.createPane("fineHeat").style.zIndex = 390;
 let zoneHeat = null;
 function drawGrid(g, which){
   const {cells,rows,cols,b} = g, stats=currentStats(), month=monthOfDay();
-  const list = S.species.length ? SPECIES.filter(s=>S.species.includes(s.id)) : SPECIES;
-  const per={}; SPECIES.forEach(s=>per[s.id]={good:0,max:0,vals:[]});
+  const fl = followed(), list = SPECIES.filter(s=>fl.includes(s.id));
+  const per={}; SPECIES.forEach(s=>per[s.id]={good:0,goodL:0,max:0,vals:[]});
   const cv=document.createElement("canvas"); cv.width=cols; cv.height=rows;
   const ctx=cv.getContext("2d"), img=ctx.createImageData(cols,rows);
   let shown=0;
   for(const c of cells){
     c.score=0;
     if(S.land==="public" && c.pub!==1) continue;
+    if(!accessOk(c)) continue;
     shown++;
     const w = cellWx(c, stats); let best=0;
     for(const sp of SPECIES){
-      const v = scoreCell(sp,c,stats,month,w).score;
+      const sc = scoreCell(sp,c,stats,month,w), v = sc.score;
+      if(sc.t && sc.t.lieu>=0.5) per[sp.id].goodL++;
       if(v>=0.5) per[sp.id].good++; if(v>per[sp.id].max) per[sp.id].max=v; per[sp.id].vals.push(v);
       if(list.includes(sp) && v>best) best=v;
     }
@@ -3350,6 +3401,7 @@ map.on("click", e=>{
     html+=`<tr><td>Pluie 26 j</td><td>${fmt(w.P26raw)} mm (utile ${fmt(w.P26)} mm), bilan ${w.WB>=0?"+":""}${fmt(w.WB)} mm</td></tr>
       ${legacyText()?`<tr><td>12 derniers mois</td><td>${esc(legacyText())}</td></tr>`:""}
       ${c.twiZ!=null?`<tr><td>Humidité du relief</td><td>${c.twiZ>1?"endroit où l’eau s’accumule":c.twiZ>0.3?"plutôt frais":c.twiZ<-1?"endroit qui s’assèche vite":c.twiZ<-0.3?"plutôt sec":"moyenne"}</td></tr>`:""}
+      ${c.pathD!=null?`<tr><td>Accès</td><td>${isFinite(c.pathD)?`${c.pathKind} à ${c.pathD<100?"moins de 100":fmt(Math.round(c.pathD/50)*50)} m`:"aucun chemin public cartographié dans la zone"}</td></tr>`:""}
       ${c.waterD!=null?`<tr><td>Eau</td><td>${c.waterKind}${c.waterNom?` (${esc(c.waterNom)})`:""} à ${c.waterD<100?"moins de 100":fmt(Math.round(c.waterD/50)*50)} m</td></tr>`:""}
       ${(c.lossR>0.2||c.lossO>0.2)?`<tr><td>Coupe récente</td><td><b style="color:#B3261E">perte de couvert ${c.lossR>0.2?"depuis 2 ans":"il y a 3 à 5 ans"}</b> (${fmt(100*Math.max(c.lossR,c.lossO))} % de la maille, satellite)</td></tr>`:""}
       ${(()=>{ const ob=obsNear(c); return ob.length?`<tr><td>Observé ici</td><td>${[...new Set(ob.map(o=>o.sp.nom))].join(", ")} (${ob.length} obs. à moins de 600 m)</td></tr>`:""; })()}
@@ -3370,7 +3422,7 @@ map.on("click", e=>{
     const verdict = r0.score>=0.75?"très favorable":r0.score>=0.5?"favorable":r0.score>=0.25?"possible":"peu probable";
     html += `<p class="why"><b>${esc(sp0.nom)} : ${verdict}.</b>${fac && fac[1]<0.8 ? ` Ce qui limite le plus ici : ${fac[0]} (${pct(fac[1])}).` : " Aucun facteur nettement limitant."}</p>`;
     html += `<p class="why">Ce lieu : ${lieuRatio(r0)}.</p>`;
-    if(r0.m && r0.m.ml) html += `<p class="why">Ce jour : ${r0.m.ml.rc>=1 ? `environ ${fmt(r0.m.ml.rc,1)} fois plus de chances qu’un jour moyen de la saison` : `environ ${fmt(1/r0.m.ml.rc,1)} fois moins de chances qu’un jour moyen de la saison`} (algorithme appris sur 464 trouvailles datées).</p>`;
+    if(r0.m && r0.m.ml) html += `<p class="why">Ce jour : ${r0.m.ml.rc>=1 ? `environ ${fmt(r0.m.ml.rc,1)} fois plus de chances qu’un jour moyen de la saison` : `environ ${fmt(1/r0.m.ml.rc,1)} fois moins de chances qu’un jour moyen de la saison`} (algorithme appris sur 16 442 trouvailles datées de toute la France).</p>`;
     html += `<p class="why">${why}.</p>`;
   } else if(!built) html+=`<p>Aucune espèce de la liste ne trouve ici de conditions favorables${S.mode==="meteo"?" pour ce jour":""}.</p>`;
   html+=`</div>`;
@@ -3421,7 +3473,7 @@ function buildSpecies(){
     } else S.species = S.species.filter(x=>x!==v);
     box.querySelectorAll('input[name="sp"]').forEach(c=>{ c.checked = S.species.includes(c.value); });
     saveMySpecies();
-    S.allMode = !S.species.length; saveMySpecies();
+    S.allMode = S.species.length ? false : (S.allMode===true ? true : "phares"); saveMySpecies();
     const h=$("#sp-count"); if(h) h.textContent = countLabel();
     render();
   }));
@@ -3453,21 +3505,26 @@ function updateSpeciesBars(per,total){
     const p=per[id], v=p.vals.sort((a,b)=>b-a), n=Math.max(1,Math.ceil(v.length*0.1));
     const top = v.length ? v.slice(0,n).reduce((a,b)=>a+b,0)/n : 0;
     const share = total ? p.good/total : 0;
-    keys[id] = {k: 0.7*top + 0.3*Math.min(1, share*3), top, share, max:p.max};
+    keys[id] = {k: 0.7*top + 0.3*Math.min(1, share*3), top, share, max:p.max, shareL: total ? p.goodL/total : 0};
   }
   S.keys = keys; setTimeout(updateSummary, 0);
   const box=$("#species"), rows=[...box.querySelectorAll(".sp[data-id]")];
-  rows.sort((a,b)=>(S.species.includes(b.dataset.id)-S.species.includes(a.dataset.id)) || (S.species.includes(a.dataset.id) ? keys[b.dataset.id].k-keys[a.dataset.id].k : prio(a.dataset.id)-prio(b.dataset.id)));
+  const fl = followed();
+  rows.sort((a,b)=>(fl.includes(b.dataset.id)-fl.includes(a.dataset.id)) || (fl.includes(a.dataset.id) ? keys[b.dataset.id].k-keys[a.dataset.id].k : prio(a.dataset.id)-prio(b.dataset.id)));
   rows.forEach(d=>{
     const q=keys[d.dataset.id];
     d.querySelector(".bar span").style.width=Math.round(q.k*100)+"%";
     d.querySelector(".rank small").textContent = q.k>=0.02 ? pct(q.k) : "—";
-    d.querySelector(".rank").title=`Meilleurs coins : ${pct(q.top)} de chance ; ${fmt(100*q.share,1)} % de la zone avec une chance forte ; maximum ${pct(q.max)}`;
+    const u = USUAL_SHARE[d.dataset.id];
+    d.querySelector(".rank").title=`Meilleurs coins : ${pct(q.top)} de chance ; ${fmt(100*q.share,1)} % de la zone avec une chance forte ; maximum ${pct(q.max)}`
+      + (u!=null ? `. Terrain favorable sur ${fmt(100*q.shareL)} % de la zone, contre ${fmt(100*u)} % d’habitude là où l’espèce est connue` : "");
+    let rel=d.querySelector(".usual"); if(!rel){ rel=document.createElement("p"); rel.className="usual"; d.appendChild(rel); }
+    rel.textContent = (u!=null && total) ? `Terrain favorable : ${fmt(100*q.shareL)} % de la zone (d’habitude ${fmt(100*u)} %)${q.shareL>=1.5*u?" : mieux que d’habitude":q.shareL<=u/1.5?" : moins bien que d’habitude":""}` : "";
     d.classList.toggle("unlikely", q.k<0.05);
     box.appendChild(d);
   });
   const lbl = S.species==="all" ? "" : "";
-  $("#sporder").textContent = `Classées de la plus probable à la moins probable dans la zone analysée${S.mode==="meteo"?" pour le jour choisi":", d’après le terrain seul"}${S.land!=="tous"?", en forêt publique":""}. Le pourcentage résume les chances dans les meilleurs coins.`;
+  $("#sporder").textContent = `Classées de la plus probable à la moins probable dans la zone analysée${S.mode==="meteo"?" pour le jour choisi":", d’après le terrain seul"}${S.land!=="tous"?", en forêt publique":""}${S.access==="proche"&&S.pathsOk?", à moins de 300 m d’un chemin":""}. Le pourcentage résume les chances dans les meilleurs coins.`;
 }
 
 /* ============================================================
@@ -3700,6 +3757,11 @@ $("#day").addEventListener("input", ()=>{ if(W.ok) onDayChange(); });
 document.querySelectorAll('input[name="land"]').forEach(r=>r.addEventListener("change",e=>{
   S.land=e.target.value;
   if(S.grid && !S.pubOk && S.land!=="tous") setStatus("Les forêts publiques n’ont pas pu être chargées pour cette zone : relancez le scan pour réessayer.", true);
+  render();
+}));
+document.querySelectorAll('input[name="access"]').forEach(r=>r.addEventListener("change",e=>{
+  S.access=e.target.value;
+  if(S.grid && !S.pathsOk && S.access!=="tous") setStatus("Les chemins (BD TOPO) n’ont pas pu être chargés pour cette zone : zone trop grande ou service indisponible. Zoomez puis relancez le scan.", true);
   render();
 }));
 let viewTimer=null;
@@ -4194,7 +4256,7 @@ function updateSummary(){
   const keys=S.keys;
   if(!keys || !S.grid && !S.zoneGrid){
     const names = S.species.map(id=>(spById(id)||{}).nom).filter(Boolean);
-    box.innerHTML = `<p class="hint">${names.length ? `Tu cherches : <b>${esc(names.join(", "))}</b>. ` : S.allMode ? "Tous les champignons sont suivis. " : ""}Zoome sur un coin (15 km de côté au plus), puis touche l’amanite « Scan ».</p>`;
+    box.innerHTML = `<p class="hint">${names.length ? `Tu cherches : <b>${esc(names.join(", "))}</b>. ` : S.allMode===true ? "Tous les champignons sont suivis. " : S.allMode ? "Les espèces phares sont suivies. " : ""}Zoome sur un coin (15 km de côté au plus), puis touche l’amanite « Scan ».</p>`;
   } else {
     const chosen = S.species.filter(id=>keys[id]);
     const others = Object.keys(keys).filter(id=>!chosen.includes(id)).sort((a,b)=>keys[b].k-keys[a].k);
