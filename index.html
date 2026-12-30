@@ -1964,11 +1964,28 @@ const forestLayer = L.layerGroup();
 const repLayerRef = L.layerGroup();
 const waterLayerRef = L.layerGroup();
 const obsLayerRef = L.layerGroup();
+/* Spots connus : 1 854 observations GBIF des 30 espèces de l’appli (Hérault, Gard, Cévennes), affichées sans scan.
+   Point plein : localisé à 250 m près ou mieux (compte comme preuve dans le calcul) ; point clair : à 1 km près ; cercle vide : précision inconnue. */
+const spotLayerRef = L.layerGroup(), spotRenderer = L.canvas({padding:0.3});
+async function loadSpots(){
+  let js=null; try{ js = await (await fetch("spots.json")).json(); }catch(e){ console.warn("Spots connus", e); return; }
+  spotLayerRef.clearLayers(); S.spots = [];
+  for(const [id,lat,lon,prec,date,type,src,lic,gid] of js.spots){
+    const sp = SPECIES.find(x=>x.id===id); if(!sp) continue;
+    S.spots.push({lat, lon, sp:id, prec, date});
+    const fine = prec!=null && prec<=250, mid = prec!=null && prec<=1000;
+    L.circleMarker([lat,lon], {renderer:spotRenderer, radius: fine?6:mid?5:4, color: fine?"#FFFFFF":"#7A4A26", weight: fine?1.5:1.2,
+        fillColor: fine?"#B3261E":"#D9A066", fillOpacity: fine?0.95:mid?0.75:0, opacity: fine?1:0.8})
+      .bindPopup(`<div class="pop"><h3>${esc(sp.nom)}</h3><p class="why">${date?`Le ${esc(new Date(date).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))}`:"Date inconnue"} · ${prec!=null?`précision ${fmt(prec)} m`:"précision inconnue"}${fine?" · compte comme preuve dans le calcul":""}</p><p class="why">${esc(src||"GBIF")}${lic?` · licence ${esc(lic)}`:""}${gid?` · <a href="https://www.gbif.org/occurrence/${encodeURIComponent(gid)}" target="_blank" rel="noopener">fiche GBIF</a>`:""}</p></div>`, {maxWidth:260})
+      .addTo(spotLayerRef);
+  }
+  rebuildProofs();
+}
 const accessLayerRef = L.layerGroup();
 let heatLayer = null;
 L.control.layers(
   {"Plan IGN":basePlan, "Photos aériennes":baseOrtho},
-  {"Départements couverts":zone, "Relief":relief, "Géologie (BRGM 1/50 000)":geol, "Forêts publiques":foretsPub, "Forêts anciennes":foretsAnc, "Peuplements analysés":forestLayer, "Cours d’eau et sources":waterLayerRef, "Observations naturalistes":obsLayerRef, "Mes repères":repLayerRef},
+  {"Départements couverts":zone, "Relief":relief, "Géologie (BRGM 1/50 000)":geol, "Forêts publiques":foretsPub, "Forêts anciennes":foretsAnc, "Peuplements analysés":forestLayer, "Cours d’eau et sources":waterLayerRef, "Spots connus (GBIF)":spotLayerRef, "Observations naturalistes":obsLayerRef, "Mes repères":repLayerRef},
   {collapsed:true}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 watchOverlay(relief,"Le relief IGN"); watchOverlay(geol,"La carte géologique du BRGM"); watchOverlay(foretsPub,"La couche des forêts publiques"); watchOverlay(foretsAnc,"La couche des forêts anciennes");
@@ -2937,6 +2954,7 @@ async function rebuildProofs(){
   const out=[]; const byNom=new Map(SPECIES.map(x=>[x.nom,x.id]));
   const reps = await allReps(); for(const r of (reps||[])) if(repType(r)==="ok") for(const n of (r.species||[])){ const id=byNom.get(n); if(id) out.push({lat:r.lat, lon:r.lon, sp:id, kind:"carnet", date:r.verifiedAt||r.date}); }
   for(const o of (S.obs||[])) if(o.prec!=null && o.prec<=250) out.push({lat:o.lat, lon:o.lon, sp:o.sp.id, kind:"gbif", date:o.date});
+  for(const o of (S.spots||[])) if(o.prec!=null && o.prec<=250 && !out.some(q=>q.sp===o.sp && Math.abs(q.lat-o.lat)<1e-4 && Math.abs(q.lon-o.lon)<1e-4)) out.push({lat:o.lat, lon:o.lon, sp:o.sp, kind:"gbif", date:o.date});
   S.proofs = out; if(S.grid || S.zoneGrid) renderSoon();
 }
 function obsNear(c, r=600){ return (S.obs||[]).filter(o=>haversine([o.lat,o.lon],[c.lat,c.lon])<=r); }
@@ -4093,7 +4111,7 @@ async function shareFile(name, type, text){
   try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
-drawReps(); rebuildProofs();
+drawReps(); rebuildProofs(); spotLayerRef.addTo(map); loadSpots();
 
 /* ============================================================
    Nouvelle interface : onglets Carte, Espèces, Carnet, Météo, Réglages
