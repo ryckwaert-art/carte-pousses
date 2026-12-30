@@ -591,6 +591,7 @@ body.hiking #tabbar{display:none}
       <p>Dans les cœurs de parcs nationaux et dans certains parcs naturels régionaux, la cueillette a sa propre réglementation ; renseigne-toi aussi auprès des communes. Dans les forêts publiques, la cueillette familiale est tolérée dans des limites raisonnables, souvent 5 litres par personne et par jour ; en forêt privée, il faut l’accord du propriétaire. En période de risque d’incendie, des arrêtés préfectoraux peuvent fermer l’accès aux massifs forestiers.</p>
     <details class="more-info"><summary>Comment c’est calculé, sources et services</summary>
     <p>Chaque maille reçoit deux notes, multipliées entre elles : <b>Lieu</b> (est-ce un bon coin ?) et <b>Moment</b> (est-ce le bon jour ?). La note Lieu réunit trois blocs — l’habitat (arbre hôte, sol, altitude), le microclimat (exposition, creux et crêtes, humidité du relief, cours d’eau) et l’état de la forêt (hauteur des arbres, coupes, incendies) — puis une <b>preuve</b> : une trouvaille déjà faite à moins de 500 m (repère « vérifié » de votre Carnet, ou observation GBIF localisée à 250 m près) relève fortement la note. Le détail par bloc s’affiche quand on clique sur la carte.</p>
+    <p>Pour les girolles et les cèpes, la note Moment vient d’un algorithme appris : pour 464 trouvailles datées (GBIF et FongiBase) de l’Hérault, du Gard et des Cévennes, la météo réelle des stations Météo-France le jour de la trouvaille a été comparée à celle des autres jours de la même saison au même endroit. Il retient surtout la saison selon l’altitude, la fraîcheur des 20 derniers jours, les bonnes pluies récentes et pénalise les fortes chaleurs du mois écoulé. Vérifié sur des années mises de côté : quand il annonce au moins 4 fois plus de chances, les cèpes ont réellement été trouvés environ 6 fois plus souvent ; pour la girolle, l’effet plafonne vers 2 fois.</p>
     <p>Calcul vérifié en décembre 2026 sur 316 trouvailles GBIF de l’Hérault, du Gard et des Cévennes. Une trouvaille déjà faite à moins de 250 m est de loin le meilleur indice (environ 10 fois plus de chances qu’une maille quelconque) ; le terrain seul fait mieux que le hasard mais de peu (les mailles les mieux notées portent environ 1,5 fois plus de trouvailles que la moyenne). D’où l’intérêt de noter vos trouvailles dans le Carnet.</p>
     <h3>Terrain</h3>
     <p>L’arbre hôte vient de la BD Forêt de l’IGN. Le pH et la part de sable du sol viennent de SoilGrids (modèle mondial à 250 m) ; à défaut, l’outil se rabat sur les arbres indicateurs. L’altitude, l’exposition et la position dans le relief viennent du RGE ALTI. Les versants nord et les fonds de vallon gardent mieux l’eau, ce qui compte davantage quand le sol s’assèche.</p>
@@ -3182,6 +3183,47 @@ function proofFactor(sp, c){
     for(const [r,v] of MODEL.proof){ if(d<=r){ const vv = o.kind==="carnet" ? Math.min(0.8, v+0.15) : v; if(vv>best.v) best={v:vv, d, kind:o.kind, date:o.date}; break; } } }
   return best;
 }
+/* Note « Moment » apprise (girolles et cèpes) — modèle cas-témoins conditionnel entraîné sur 464 trouvailles datées
+   (GBIF + FongiBase, Hérault, Gard, Cévennes, 1977-2026) et la météo réelle des stations Météo-France :
+   le jour de la trouvaille comparé aux autres jours de la même saison au même endroit. Validation sur des années mises de côté. */
+const MOMENT_ML = {"girolle":{"n":["log_R0_3","log_R4_10","log_R11_20","log_R21_30","log_R31_45","big30","big10_20","dsb","dsb2","Tm20","Tm20_2","Tx7","Tx7_2","Tn7","frost7","hot30","WB26","s1","c1","s1a","c1a","s2","c2","s2a","c2a"],"b":[-0.000686,0.148029,0.099688,-0.081179,0.058528,-0.000646,-0.00517,-0.316252,0.077385,-0.011673,-0.026884,-0.008306,-0.010459,0.144381,-0.185835,-0.197264,-0.109808,-1.810908,-0.900363,-0.122756,-0.435328,-0.549136,0.519578,-0.142017,-0.007785],"c0":0.98351},"cepes":{"n":["log_R0_3","log_R4_10","log_R11_20","log_R21_30","log_R31_45","big30","big10_20","dsb","dsb2","Tm20","Tm20_2","Tx7","Tx7_2","Tn7","frost7","hot30","WB26","s1","c1","s1a","c1a","s2","c2","s2a","c2a"],"b":[0.016185,0.119114,0.272861,0.19963,0.180617,0.046171,0.000519,0.232112,-0.035308,0.261549,-0.054178,-0.074097,0.005042,0.068506,-0.064872,-0.20842,-0.102751,-2.306922,-1.101092,-1.130428,-1.147884,-0.987308,-0.401337,-1.186576,-0.521088],"c0":6.16149},"cal":{"cepes":[[0.25,0.24],[0.5,0.4],[1,1.3],[2,1.75],[4,2.6],[1000000000.0,5.7]],"girolle":[[0.25,0.2],[0.5,0.55],[1,1.1],[2,2.2],[1000000000.0,2.3]]}};
+const ML_GROUP = id => id==="girolle" ? "girolle" : (id==="cepe-bordeaux"||id==="cepe-bronze"||id==="cepe-ete"||id==="cepe-pins") ? "cepes" : null;
+// raw = [R0_3,R4_10,R11_20,R21_30,R31_45,big30,dsb,big10_20,Tm3,Tm7,Tm20,Tx7,Tn7,frost7,hot30,WB26]
+function mlTransform(raw, doy, alt){
+  const [R0_3,R4_10,R11_20,R21_30,R31_45,big30,dsb_,big10_20,Tm3,Tm7,Tm20,Tx7,Tn7,frost7,hot30,WB26] = raw;
+  const a=2*Math.PI*doy/365, al=(alt-700)/500, dsb=Math.min(dsb_,45)/10;
+  return {log_R0_3:Math.log1p(R0_3), log_R4_10:Math.log1p(R4_10), log_R11_20:Math.log1p(R11_20), log_R21_30:Math.log1p(R21_30), log_R31_45:Math.log1p(R31_45),
+    big30, big10_20, dsb, dsb2:dsb*dsb, Tm20, Tm20_2:Tm20*Tm20/10, Tx7, Tx7_2:Tx7*Tx7/10, Tn7, frost7, hot30, WB26:WB26/50,
+    s1:Math.sin(a), c1:Math.cos(a), s1a:Math.sin(a)*al, c1a:Math.cos(a)*al, s2:Math.sin(2*a), c2:Math.cos(2*a), s2a:Math.sin(2*a)*al, c2a:Math.cos(2*a)*al};
+}
+function mlRatio(group, raw, doy, alt){
+  const M=MOMENT_ML[group], f=mlTransform(raw, doy, alt); let e=0; M.n.forEach((n,i)=>{ e+=M.b[i]*f[n]; });
+  const r=Math.exp(e-M.c0); let rc=r; for(const [hi,v] of MOMENT_ML.cal[group]){ if(r<hi){ rc=v; break; } }
+  return {r, rc};
+}
+const _mlCache = new Map();
+function mlRawAt(p, d, lp, lat){
+  const rr=p.rain, tn=p.tmin, tx=p.tmax, tm=p.tmean, et=p.et0, ok=v=>v!=null&&!isNaN(v);
+  const Su=(a,i0,i1)=>{ let s=0; for(let i=i0;i<=i1;i++){ if(!ok(a[i])) return NaN; s+=a[i]; } return s; };
+  const Me=(a,i0,i1)=>{ let s=0,n=0; for(let i=i0;i<=i1;i++) if(ok(a[i])){ s+=a[i]; n++; } return n>=(i1-i0+1)*0.6 ? s/n+lp : NaN; };
+  const Co=(a,i0,i1,fn)=>{ let n=0; for(let i=i0;i<=i1;i++) if(ok(a[i])&&fn(a[i]+lp)) n++; return n; };
+  let dsb=60; for(let k=d;k>=Math.max(0,d-59);k--) if(rr[k]>=10){ dsb=d-k; break; }
+  const big=(i0,i1)=>{ let n=0; for(let i=i0;i<=i1;i++) if(rr[i]>=10) n++; return n; };
+  return [Su(rr,d-3,d),Su(rr,d-10,d-4),Su(rr,d-20,d-11),Su(rr,d-30,d-21),Su(rr,d-45,d-31),big(d-30,d),dsb,big(d-20,d-10),
+    Me(tm,d-2,d),Me(tm,d-6,d),Me(tm,d-19,d),Me(tx,d-6,d),Me(tn,d-6,d),Co(tn,d-6,d,v=>v<-1),Co(tx,d-30,d,v=>v>30),Su(rr,d-25,d)-Su(et,d-25,d)];
+}
+// Note Moment apprise pour une maille : indicateurs des points météo voisins, températures ramenées à l’altitude de la maille
+function mlMomentCell(sp, c){
+  const grp=ML_GROUP(sp.id); if(!grp || !W.ok || !c.ww || c.alt==null) return null;
+  const d=S.day; if(d==null || d<45 || !W.days[d]) return null;
+  const key=`${W.days[d]}|${c.ww.map(([i,w])=>i+':'+w.toFixed(2)).join(',')}|${Math.round(c.alt/50)}`;
+  let raw=_mlCache.get(key);
+  if(!raw){ raw=new Array(16).fill(0); let tw=0;
+    for(const [i,w] of c.ww){ const p=W.pts[i]; const r=mlRawAt(p, d, -0.0065*(c.alt-p.elev), c.lat); if(r.some(v=>isNaN(v))) continue; r.forEach((v,j)=>raw[j]+=w*v); tw+=w; }
+    if(tw<0.5) return null; raw=raw.map(v=>v/tw); if(_mlCache.size>20000) _mlCache.clear(); _mlCache.set(key, raw); }
+  const dt=new Date(W.days[d]+"T12:00:00Z"), doy=Math.round((dt-Date.UTC(dt.getUTCFullYear(),0,1))/864e5);
+  return mlRatio(grp, raw, doy, c.alt);
+}
 function scoreCell(sp, c, stats, month, wx){
   const w = wx !== undefined ? wx : cellWx(c, stats);
   const t = terrainParts(sp, c, dryness(w));
@@ -3194,6 +3236,7 @@ function scoreCell(sp, c, stats, month, wx){
   if(lieu===0) return {score:0, t, m:null, fire};
   const m = weatherParts(sp, w, month), leg = legacyFactor(sp);
   m.legacy = leg; m.moment = clamp(m.total*leg, 0, 1);
+  const ml = mlMomentCell(sp, c); if(ml){ m.ml = ml; m.moment = ml.rc/(ml.rc+1); } // girolles et cèpes : note apprise
   return {score:clamp(lieu*m.moment, 0, 1), t, m, fire};
 }
 /* Ce que vaut une note « Lieu », mesuré sur 316 trouvailles GBIF : part des trouvailles / part des mailles prises au hasard dans le même secteur */
@@ -3327,6 +3370,7 @@ map.on("click", e=>{
     const verdict = r0.score>=0.75?"très favorable":r0.score>=0.5?"favorable":r0.score>=0.25?"possible":"peu probable";
     html += `<p class="why"><b>${esc(sp0.nom)} : ${verdict}.</b>${fac && fac[1]<0.8 ? ` Ce qui limite le plus ici : ${fac[0]} (${pct(fac[1])}).` : " Aucun facteur nettement limitant."}</p>`;
     html += `<p class="why">Ce lieu : ${lieuRatio(r0)}.</p>`;
+    if(r0.m && r0.m.ml) html += `<p class="why">Ce jour : ${r0.m.ml.rc>=1 ? `environ ${fmt(r0.m.ml.rc,1)} fois plus de chances qu’un jour moyen de la saison` : `environ ${fmt(1/r0.m.ml.rc,1)} fois moins de chances qu’un jour moyen de la saison`} (algorithme appris sur 464 trouvailles datées).</p>`;
     html += `<p class="why">${why}.</p>`;
   } else if(!built) html+=`<p>Aucune espèce de la liste ne trouve ici de conditions favorables${S.mode==="meteo"?" pour ce jour":""}.</p>`;
   html+=`</div>`;
