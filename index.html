@@ -1316,7 +1316,7 @@ async function fetchBuf(url, timeout=60000){
 /* Indice de pousse, de 1 à 89 : 99 × R / (R + 1), R = trouvailles attendues par rapport à la moyenne (lieu du secteur × jour de la saison).
    50 = moyenne. Plafond 79 sans spot vérifié à moins de 250 m, 89 au plus (plus grand écart réellement mesuré : environ 9 fois). */
 const IDX_LEVELS = [[1,"Non favorable","#E4E1DA","#111"],[20,"Très peu favorable","#F2D9CF","#111"],[33,"Peu favorable","#EBB7A3","#111"],[50,"Assez favorable","#DE8A6C","#111"],[59,"Favorable","#C4553A","#FFF"],[71,"Très favorable","#A3301E","#FFF"],[80,"Pleine saison","#6A170E","#FFF"]];
-function rLieu(r){ if(!r || !r.t) return 1; const pr=r.t.proof; if(pr && pr.v>=0.5) return 10; if(pr && pr.v>0) return 3; const v=r.t.lieu; return v<=0 ? 0 : v>=0.8 ? 1.5 : v>=0.6 ? 1.25 : v>=0.4 ? 1 : v>=0.2 ? 0.6 : 0.5; }
+function rLieu(r){ if(!r || !r.t) return 1; const pr=r.t.proof; if(pr && pr.v>=0.5) return 10; if(pr && pr.v>0) return 3; const v=r.t.lieu; return v<=0 ? 0.25 : v>=0.8 ? 1.5 : v>=0.4 ? 1.35 : v>=0.2 ? 1 : 0.6; } // rapports mesurés sur 1 044 trouvailles (points douteux retirés : zone habitée sans arbres)
 function rMoment(r){ if(!r || !r.m) return 1; if(r.m.ml) return r.m.ml.rc; const m=clamp(r.m.moment,0,0.99); return m/(1-m); }
 function cellIdx(r){
   if(!r || !r.t || r.score<=0) return {v:1, R:0, rl:0, rm:rMoment(r)};
