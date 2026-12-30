@@ -347,7 +347,7 @@ h3{font-weight:600;font-size:16px}
 .pill{flex:none;font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 h2.cap{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 0}
 .topsum{display:flex;flex-direction:column;gap:9px}
-.topsum .row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 46px;align-items:center;gap:10px}
+.topsum .row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;align-items:center;gap:10px}
 .topsum .row b{font-size:15px;font-weight:700;color:var(--red);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topsum .row b.oth{color:var(--ink);font-weight:600}
 .topsum .track{height:8px;border-radius:4px;background:var(--moss-soft);overflow:hidden}
@@ -1321,7 +1321,11 @@ function rMoment(r){ if(!r || !r.m) return 1; if(r.m.ml) return r.m.ml.rc; const
 function cellIdx(r){
   if(!r || !r.t || r.score<=0) return {v:1, R:0, rl:0, rm:rMoment(r)};
   const rl=rLieu(r), rm=rMoment(r), R=rl*rm, verified=!!(r.t.proof && r.t.proof.v>=0.5);
-  return {v: Math.max(1, Math.min(verified?89:79, Math.round(99*R/(R+1)))), R, rl, rm};
+  // Jusqu’à 71 (2,5 fois la moyenne) : 99 × R / (R + 1). Au-delà, montée amortie vers le plafond (79, ou 89 avec un spot vérifié),
+  // pour garder des nuances en pleine saison sans jamais dépasser ce qui a été mesuré.
+  const cap = verified ? 89 : 79;
+  const v = R <= 2.5 ? 99*R/(R+1) : 71 + (cap-71)*(1-Math.exp(-(R-2.5)/3));
+  return {v: Math.max(1, Math.min(cap, Math.round(v))), R, rl, rm};
 }
 const idxLevel = v => { let l=IDX_LEVELS[0]; for(const x of IDX_LEVELS) if(v>=x[0]) l=x; return l; };
 const idxLabel = v => { const l=idxLevel(v); return l[0]===80 && S.mode==="terrain" ? "Terrain idéal" : l[1]; };
@@ -3362,8 +3366,13 @@ function drawGrid(g, which){
     c.score=best;
     const px=((rows-1-c.r)*cols+c.c)*4;
     c.idx=bestI;
-    if(best>0 && bestI>=20){ const [R,G,B]=idxColor(bestI); img.data[px]=R; img.data[px+1]=G; img.data[px+2]=B; img.data[px+3]=Math.round(255*Math.min(0.85, 0.25+0.6*(bestI-20)/69)); }
   }
+  // Couleur = classement des mailles dans la zone (où chercher) ; opacité = niveau absolu de l’indice (s’il vaut la peine de chercher)
+  const sc=cells.filter(c=>c.score>0).map(c=>c.score).sort((a,b)=>a-b), nS=sc.length;
+  const rank=v=>{ let lo=0,hi=nS; while(lo<hi){ const m=(lo+hi)>>1; if(sc[m]<v) lo=m+1; else hi=m; } return nS?lo/nS:0; };
+  for(const c of cells){ if(!(c.score>0) || (c.idx||1)<20) continue; const p=rank(c.score); if(p<0.3) continue;
+    const px=((rows-1-c.r)*cols+c.c)*4, [R,G,B]=idxColor(20+69*(p-0.3)/0.7), abs=Math.min(1,(c.idx-20)/50);
+    img.data[px]=R; img.data[px+1]=G; img.data[px+2]=B; img.data[px+3]=Math.round(255*abs*(0.3+0.55*(p-0.3)/0.7)); }
   ctx.putImageData(img,0,0);
   const op = Number($("#heatop").value);
   const layer = L.imageOverlay(cv.toDataURL(), [[b.s,b.w],[b.n,b.e]], {interactive:false, opacity: which==="zone" ? op*0.85 : op, pane: which==="zone" ? "zoneHeat" : "fineHeat"}).addTo(map);
