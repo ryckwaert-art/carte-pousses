@@ -4148,7 +4148,7 @@ map.on("dragstart", ()=>{ if(H.on) H.follow=false; });
 /* ============================================================
    Carnet : repères « à chercher » (loupe) et « vérifiés » (amanite), rangés en dossiers
    ============================================================ */
-const repLayer = repLayerRef.addTo(map);
+const repLayer = repLayerRef; // masqués par défaut (menu des couches : « Mes repères ») ; les données restent dans le Carnet
 let repEdit = null, repPhoto = null;
 const LOUPE_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="#FFFFFF" stroke="#2E5A88" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="#2E5A88" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const AMA_PIN = AMANITA_SVG.replace('width="40" height="40"','width="26" height="26"');
