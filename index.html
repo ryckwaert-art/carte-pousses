@@ -633,7 +633,7 @@ body.hiking #tabbar{display:none}
     <p>Pluie, températures, humidité de l’air et évaporation viennent des modèles de Météo-France, AROME puis ARPÈGE, servis par Open-Meteo ; l’onglet Météo utilise en plus AROME France HD, le plus fin (maille d’environ 1 km), pour les prochaines heures. L’humidité et la température du sol, que Météo-France ne fournit pas par cette voie, viennent du modèle par défaut d’Open-Meteo. Ensuite, la pluie des jours passés est remplacée, quand c’est possible, par celle mesurée aux stations Météo-France des départements voisins (données ouvertes, mises à jour avec quelques jours de retard). La mention sous les graphiques indique jusqu’à quelle date la pluie est mesurée.</p>
     <p>Les seuils de chaque espèce sont des valeurs de départ, en partie tirées des études ci-dessous, en partie de l’expérience courante. Ils sont à recaler avec vos observations.</p>
     <h3>Crédits photos</h3>
-    <p>Photos choisies sur Wikimedia Commons : cèpe de Bordeaux et morilles, Holger Krisp (CC BY 3.0) ; girolle, Andreas Kunze (CC BY-SA 3.0). Les autres espèces : photo de l’article Wikipédia, crédits sur la page de l’image.</p>
+    <p>Photos choisies sur Wikimedia Commons : cèpe de Bordeaux, morilles et trompette, Holger Krisp (CC BY 3.0) ; girolle, Andreas Kunze (CC BY-SA 3.0) ; cèpe d’été, George Chernilevsky (domaine public) ; cèpe bronzé, Aereus646 (CC BY-SA 4.0) ; cèpe des pins, Peterleth (CC BY-SA 4.0) ; chanterelle en tube, Jörg Hempel (CC BY-SA 3.0 DE). Les autres espèces : photo de l’article Wikipédia, crédits sur la page de l’image.</p>
     <h3>Sources</h3>
     <ol>
       <li>Brejon Lamartinière &amp; Hoffman, cèpe de Bordeaux et déclencheurs météo, bioRxiv, 2026.</li>
@@ -2010,15 +2010,16 @@ const forestLayer = L.layerGroup();
 const repLayerRef = L.layerGroup();
 const waterLayerRef = L.layerGroup();
 const obsLayerRef = L.layerGroup();
-/* Spots connus : observations GBIF et FongiBase des girolles et des cèpes (Hérault, Gard, Cévennes, Ardèche), affichées sans scan.
+/* Spots connus : observations GBIF (CC0 et CC BY) et FongiBase de 30 espèces (Hérault, Gard, Cévennes, Lozère, Aveyron, Ardèche), espèces suivies seulement, affichées sans scan.
    Point plein : localisé à 250 m près ou mieux (compte comme preuve dans le calcul) ; point clair : à 1 km près ; cercle vide : précision inconnue. */
 const spotLayerRef = L.layerGroup(), spotRenderer = L.canvas({padding:0.3});
-const SPOT_SPECIES = ["girolle","cepe-bordeaux","cepe-bronze","cepe-ete","cepe-pins"]; // pour l’instant : girolles et cèpes seulement
+const SPOT_SPECIES = null; // toutes les espèces (zone sud : Hérault, Gard, Cévennes, Lozère, Aveyron, Ardèche)
 async function loadSpots(){
   let js=null; try{ js = await (await fetch("spots.json")).json(); }catch(e){ console.warn("Spots connus", e); return; }
   spotLayerRef.clearLayers(); S.spots = [];
   for(const [id,lat,lon,prec,date,type,src,lic,gid] of js.spots){
-    if(!SPOT_SPECIES.includes(id)) continue;
+    if(SPOT_SPECIES && !SPOT_SPECIES.includes(id)) continue;
+    if(!followed().includes(id)) continue; // seulement les espèces suivies, pour garder la carte lisible
     const sp = SPECIES.find(x=>x.id===id); if(!sp) continue;
     S.spots.push({lat, lon, sp:id, prec, date});
     const fine = prec!=null && prec<=250, mid = prec!=null && prec<=1000;
@@ -2799,7 +2800,7 @@ $("#pk-list").addEventListener("change", e=>{
 $("#pk-cancel").addEventListener("click", ()=>{ $("#sppick").hidden=true; pickThen=null; });
 $("#pk-ok").addEventListener("click", ()=>{
   S.species=[...document.querySelectorAll('#pk-list input:not([value^="__"]):checked')].map(i=>i.value).slice(0,3);
-  S.allMode = S.species.length ? false : (document.querySelector('#pk-list input[value="__all"]').checked ? true : "phares"); saveMySpecies();
+  S.allMode = S.species.length ? false : (document.querySelector('#pk-list input[value="__all"]').checked ? true : "phares"); saveMySpecies(); loadSpots();
   $("#sppick").hidden=true; buildSpecies(); render();
   const f=pickThen; pickThen=null; if(f) f();
 });
@@ -3508,7 +3509,7 @@ function buildSpecies(){
     } else S.species = S.species.filter(x=>x!==v);
     box.querySelectorAll('input[name="sp"]').forEach(c=>{ c.checked = S.species.includes(c.value); });
     saveMySpecies();
-    S.allMode = S.species.length ? false : (S.allMode===true ? true : "phares"); saveMySpecies();
+    S.allMode = S.species.length ? false : (S.allMode===true ? true : "phares"); saveMySpecies(); loadSpots();
     const h=$("#sp-count"); if(h) h.textContent = countLabel();
     render();
   }));
@@ -3524,7 +3525,12 @@ async function wikiSummary(lang, title){
 const CURATED = {
   "Boletus edulis": {f:"(Gemeine Steinpilz) Boletus edulis.jpg", a:"Holger Krisp", l:"CC BY 3.0"},
   "Cantharellus cibarius": {f:"2007-07-14 Cantharellus cibarius.jpg", a:"Andreas Kunze", l:"CC BY-SA 3.0"},
-  "Morchella": {f:"Speise Morchel Morchella esculenta.jpg", a:"Holger Krisp", l:"CC BY 3.0"}
+  "Morchella": {f:"Speise Morchel Morchella esculenta.jpg", a:"Holger Krisp", l:"CC BY 3.0"},
+  "Boletus reticulatus": {f:"Boletus reticulatus 2016 G1.jpg", a:"George Chernilevsky", l:"domaine public"},
+  "Boletus aereus": {f:"Boletus aereus (neigro).jpg", a:"Aereus646", l:"CC BY-SA 4.0"},
+  "Boletus pinophilus": {f:"Karl Johan svamp.jpeg", a:"Peterleth", l:"CC BY-SA 4.0"},
+  "Craterellus tubaeformis": {f:"Craterellus tubaeformis LC0374.jpg", a:"Jörg Hempel", l:"CC BY-SA 3.0 DE"},
+  "Craterellus cornucopioides": {f:"Black trumpet Craterellus cornucopioides.jpg", a:"Holger Krisp", l:"CC BY 3.0"}
 };
 const credBtn = txt => `<button type="button" class="pcred" aria-label="Crédit photo">i</button><span class="pcredt" hidden>${txt}</span>`;
 document.addEventListener("click", e=>{ const b=e.target.closest && e.target.closest(".pcred"); if(b){ const t=b.nextElementSibling; if(t) t.hidden=!t.hidden; } });
