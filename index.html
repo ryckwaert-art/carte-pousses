@@ -2034,7 +2034,7 @@ const accessLayerRef = L.layerGroup();
 let heatLayer = null;
 L.control.layers(
   {"Plan IGN":basePlan, "Photos aériennes":baseOrtho},
-  {"Départements couverts":zone, "Relief":relief, "Géologie (BRGM 1/50 000)":geol, "Forêts publiques":foretsPub, "Forêts anciennes":foretsAnc, "Peuplements analysés":forestLayer, "Cours d’eau et sources":waterLayerRef, "Spots connus (GBIF)":spotLayerRef, "Observations naturalistes":obsLayerRef, "Mes repères":repLayerRef},
+  {"Départements couverts":zone, "Relief":relief, "Géologie (BRGM 1/50 000)":geol, "Forêts publiques":foretsPub, "Forêts anciennes":foretsAnc, "Peuplements analysés":forestLayer, "Cours d’eau et sources":waterLayerRef, "Mes repères":repLayerRef},
   {collapsed:true}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 watchOverlay(relief,"Le relief IGN"); watchOverlay(geol,"La carte géologique du BRGM"); watchOverlay(foretsPub,"La couche des forêts publiques"); watchOverlay(foretsAnc,"La couche des forêts anciennes");
@@ -3026,7 +3026,7 @@ async function loadObservations(b){
       .bindPopup(`<div class="pop"><h3>${esc(hit[1].nom)}</h3><p class="why">Observation ${ob.date?`du ${esc(String(ob.date).slice(0,10))}`:""}${prec?`, précision ${fmt(prec)} m`:""}<br>Source : ${esc(ob.src)} (via GBIF)</p></div>`,{maxWidth:240})
       .addTo(obsLayer);
   }
-  if(!map.hasLayer(obsLayer)) obsLayer.addTo(map);
+  // Les points exacts des trouvailles ne sont plus affichés : ils servent seulement au calcul (spot vérifié)
   rebuildProofs();
   return S.obs.filter(o=>ids.includes(o.sp.id)).length;
 }
@@ -3259,7 +3259,9 @@ function dryness(w){ return w ? 1 - waterIndex({pluie:[40,90]}, w) : 0.5; }
 function proofFactor(sp, c){
   const L_ = S.proofs; if(!L_ || !L_.length) return {v:0};
   let best={v:0};
-  for(const o of L_){ if(o.sp!==sp.id || Math.abs(o.lat-c.lat)>0.006) continue; const d=haversine([o.lat,o.lon],[c.lat,c.lon]);
+  for(const o of L_){ if(o.sp!==sp.id || Math.abs(o.lat-c.lat)>0.006) continue;
+    if(o.kind!=="carnet"){ if(o.built===undefined){ const oc=cellAt({lat:o.lat,lng:o.lon}); o.built = oc ? isBuilt(oc) : undefined; } if(o.built) continue; } // point sur une maison ou un jardin : pas une preuve
+    const d=haversine([o.lat,o.lon],[c.lat,c.lon]);
     for(const [r,v] of MODEL.proof){ if(d<=r){ const vv = o.kind==="carnet" ? Math.min(0.8, v+0.15) : v; if(vv>best.v) best={v:vv, d, kind:o.kind, date:o.date}; break; } } }
   return best;
 }
@@ -4275,7 +4277,7 @@ async function shareFile(name, type, text){
   try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
-drawReps(); rebuildProofs(); spotLayerRef.addTo(map); loadSpots();
+drawReps(); rebuildProofs(); loadSpots(); // spots gardés pour le calcul, jamais affichés
 
 /* ============================================================
    Nouvelle interface : onglets Carte, Espèces, Carnet, Météo, Réglages
@@ -4526,7 +4528,7 @@ document.addEventListener("click", e=>{
 });
 
 /* ----- Réglages : fond de carte et couches ----- */
-const OVL = [["Relief",relief],["Géologie (BRGM)",geol],["Forêts publiques",foretsPub],["Forêts anciennes",foretsAnc],["Peuplements analysés",forestLayer],["Cours d’eau et sources",waterLayerRef],["Observations naturalistes",obsLayerRef],["Mes repères",repLayerRef],["Contours des départements",zone]];
+const OVL = [["Relief",relief],["Géologie (BRGM)",geol],["Forêts publiques",foretsPub],["Forêts anciennes",foretsAnc],["Peuplements analysés",forestLayer],["Cours d’eau et sources",waterLayerRef],["Mes repères",repLayerRef],["Contours des départements",zone]];
 function syncOverlays(){
   const box=$("#overlays"); if(!box) return;
   if(!box.children.length) box.innerHTML = OVL.map(([n],i)=>`<label>${esc(n)}<input type="checkbox" data-i="${i}"></label>`).join("");
