@@ -1964,13 +1964,15 @@ const forestLayer = L.layerGroup();
 const repLayerRef = L.layerGroup();
 const waterLayerRef = L.layerGroup();
 const obsLayerRef = L.layerGroup();
-/* Spots connus : 1 854 observations GBIF des 30 espèces de l’appli (Hérault, Gard, Cévennes), affichées sans scan.
+/* Spots connus : observations GBIF et FongiBase des girolles et des cèpes (Hérault, Gard, Cévennes, Ardèche), affichées sans scan.
    Point plein : localisé à 250 m près ou mieux (compte comme preuve dans le calcul) ; point clair : à 1 km près ; cercle vide : précision inconnue. */
 const spotLayerRef = L.layerGroup(), spotRenderer = L.canvas({padding:0.3});
+const SPOT_SPECIES = ["girolle","cepe-bordeaux","cepe-bronze","cepe-ete","cepe-pins"]; // pour l’instant : girolles et cèpes seulement
 async function loadSpots(){
   let js=null; try{ js = await (await fetch("spots.json")).json(); }catch(e){ console.warn("Spots connus", e); return; }
   spotLayerRef.clearLayers(); S.spots = [];
   for(const [id,lat,lon,prec,date,type,src,lic,gid] of js.spots){
+    if(!SPOT_SPECIES.includes(id)) continue;
     const sp = SPECIES.find(x=>x.id===id); if(!sp) continue;
     S.spots.push({lat, lon, sp:id, prec, date});
     const fine = prec!=null && prec<=250, mid = prec!=null && prec<=1000;
