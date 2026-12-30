@@ -3261,7 +3261,7 @@ map.on("click", e=>{
   const all_ = SPECIES.map(sp=>[sp,scoreCell(sp,c,stats,month,w)]);
   const chosen = all_.filter(([sp])=>S.species.includes(sp.id)).sort((a,b)=>b[1].score-a[1].score);
   const built = isBuilt(c);
-  const others = all_.filter(([sp])=>!S.species.includes(sp.id) && !built).filter(x=>x[1].score>=0.05).sort((a,b)=>b[1].score-a[1].score).slice(0, Math.max(3, 6-chosen.length));
+  const others = all_.filter(([sp])=>!S.species.includes(sp.id)).filter(x=>x[1].score>=0.05).sort((a,b)=>b[1].score-a[1].score).slice(0, Math.max(3, 6-chosen.length));
   const ranked = chosen.concat(others);
   const expo = c.slope==null ? "—" : (c.slope<4 ? "replat" : DIRS[Math.round(c.aspect/45)%8]+`, pente ${fmt(c.slope)}°`);
   const pos = c.tpi==null ? "" : (c.tpi<-8 ? " (creux, fond de vallon)" : c.tpi>12 ? " (crête ou bosse)" : "");
