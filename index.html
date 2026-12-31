@@ -1962,7 +1962,7 @@ function syncMapDay(){
   const bar=document.querySelector(".daybar"), md=$("#mday"), sl=$("#day"); if(!bar||!md) return;
   if(!W.ok){ bar.hidden=true; return; }
   md.min=sl.min; md.max=sl.max; md.value=sl.value; bar.hidden=false;
-  const d=new Date(W.days[S.day]+"T12:00:00"), rel = S.day===W.todayIdx ? "aujourd’hui" : S.day>W.todayIdx ? "prévision" : `il y a ${W.todayIdx-S.day} j`;
+  const d=new Date(W.days[S.day]+"T12:00:00"), rel = S.day===W.todayIdx ? (DEMO?"jour de la démo":"aujourd’hui") : S.day>W.todayIdx ? (DEMO?"observé":"prévision") : `il y a ${W.todayIdx-S.day} j`;
   $("#mdlabel").innerHTML = `${d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})} <small>${rel}</small>`;
 }
 map.zoomControl.remove();
@@ -3615,7 +3615,7 @@ function updateSpeciesBars(per,total){
    ============================================================ */
 function dayLabel(i){
   const s=new Date(W.days[i]+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  const rel = i===W.todayIdx ? "aujourd’hui" : i>W.todayIdx ? "prévision" : `il y a ${W.todayIdx-i} j`;
+  const rel = i===W.todayIdx ? (DEMO?"jour de la démo":"aujourd’hui") : i>W.todayIdx ? (DEMO?`+${i-W.todayIdx} j, observé`:"prévision") : `il y a ${W.todayIdx-i} j`;
   return `${s.charAt(0).toUpperCase()+s.slice(1)}<small>${rel}</small>`;
 }
 let chartTarget=null;
