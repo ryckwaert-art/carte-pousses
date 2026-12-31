@@ -498,6 +498,7 @@ body.hiking #tabbar{display:none}
       <div class="vtitle"><h1 id="zname">Carte des pousses</h1><p class="sub" id="zonesub">Chances de pousse en France métropolitaine</p></div>
       <button type="button" class="pill" id="openpick">Mes champignons</button>
     </div>
+    <p id="demoband" hidden style="margin:0;background:#9E2416;color:#fff;font-weight:700;font-size:13px;padding:8px 14px">Démo · météo réelle du <span id="demodate"></span>. Réglages pour revenir à aujourd’hui.</p>
     <p class="mstatus" id="mstatus"></p>
     <div id="zoneinfo" hidden>
       <div class="zi-head"><b>Détail de la zone touchée</b><button type="button" id="zoneclose">Fermer</button></div>
@@ -582,6 +583,9 @@ body.hiking #tabbar{display:none}
       <button type="button" class="opt" data-base="plan" aria-pressed="true">Plan IGN</button>
       <button type="button" class="opt" data-base="ortho" aria-pressed="false">Photos aériennes</button>
     </div>
+    <h2 class="cap">Version démo</h2>
+    <button type="button" class="opt" id="demobtn" style="width:100%">Voir la pleine saison : 25 octobre 2026</button>
+    <p class="chartnote">La carte et les indices avec la météo réelle de ce jour-là, pour voir l’appli en pleine saison.</p>
     <h2 class="cap">Calcul</h2>
     <div class="seg" role="radiogroup" aria-label="Mode de calcul">
       <label id="lab-meteo"><input type="radio" name="mode" value="meteo" checked>Terrain et météo</label>
@@ -1547,6 +1551,9 @@ function soilEstimate(c){
    ============================================================ */
 const W = {pts:[], days:[], todayIdx:0, ok:false, hasSM:false};
 const OM = "https://api.open-meteo.com/v1/forecast";
+/* Version démo : la carte telle qu’elle était un jour de pleine saison, avec la météo réelle de ce jour-là (archives Open-Meteo). */
+const DEMO = (()=>{ try{ return localStorage.getItem("demoDate"); }catch(e){ return null; } })();
+const addDays = (iso, n) => { const t=new Date(iso+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); };
 function gridPoints(){
   const n=Z.grid||5, lats=[], lons=[];
   const dLat = ZONE_KM/110.57, dLon = ZONE_KM/(111.32*Math.cos(CENTER[0]*Math.PI/180));
@@ -1567,7 +1574,8 @@ async function loadWeather(){
   const urlBase = `${OM}?${loc}${D}&hourly=relative_humidity_2m,vapour_pressure_deficit,soil_moisture_9_to_27cm,soil_moisture_3_to_9cm,soil_temperature_6cm${common}&forecast_days=7`;
   // 2) Météo-France AROME puis ARPÈGE pour la pluie, les températures et l’air.
   const urlMF = `${OM}?${loc}${D}&hourly=relative_humidity_2m,vapour_pressure_deficit&models=meteofrance_seamless${common}&forecast_days=4`;
-  const [base, mf] = await Promise.all([
+  const urlDemo = DEMO ? `https://archive-api.open-meteo.com/v1/archive?${loc}${D}&hourly=relative_humidity_2m,vapour_pressure_deficit,soil_moisture_7_to_28cm,soil_temperature_0_to_7cm&timezone=Europe%2FParis&start_date=${addDays(DEMO,-50)}&end_date=${addDays(DEMO,6)}` : null;
+  const [base, mf] = DEMO ? [await fetchJSON(urlDemo, {}, 90000).then(j=>(Array.isArray(j)?j:[j]).map(p=>{ const h=p.hourly||{}; h.soil_moisture_9_to_27cm=h.soil_moisture_7_to_28cm; h.soil_temperature_6cm=h.soil_temperature_0_to_7cm; return p; })), null] : await Promise.all([
     fetchJSON(urlBase, {}, 90000).then(j=>Array.isArray(j)?j:[j]),
     fetchJSON(urlMF, {}, 90000).then(j=>Array.isArray(j)?j:[j]).catch(e=>{ console.warn("Météo-France via Open-Meteo", e); return null; })
   ]);
@@ -1597,7 +1605,7 @@ async function loadWeather(){
     return {lat:p.latitude, lon:p.longitude, elev:p.elevation, rain, rainObs:new Array(nd).fill(false), tmin, tmax, tmean:tmin.map((v,i)=>(v+tmax[i])/2), et0,
       sm: sm.map((v,i)=>isNaN(v)?sm2[i]:v), rh, vpd, tsoil: dayAgg(h.soil_temperature_6cm, nd)};
   });
-  const t=new Date(), iso=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+  const t=new Date(), iso=DEMO || (t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"));
   const i=W.days.indexOf(iso); W.todayIdx = i>=0 ? i : Math.min(45, nd-1);
   W.hasSM = W.pts.some(p=>p.sm.some(v=>!isNaN(v)));
   W.obsUntil = null; W.nStations = 0;
@@ -1627,6 +1635,7 @@ async function findStationFiles(depts){
   return Object.values(found).map(f=>f.url);
 }
 async function loadStationRain(){
+  if(DEMO) throw new Error("version démo : pluie des stations non utilisée");
   const urls = await findStationFiles([...new Set((Z.depts||[]).map(d=>/^2[AB]$/.test(d)?"20":d))]);
   if(!urls.length) throw new Error("aucun fichier de stations trouvé");
   const first = W.days[0].replace(/-/g,""), last = W.days[W.todayIdx].replace(/-/g,"");
@@ -4608,6 +4617,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const c=map.getCenter(); setArea(c.lat, c.lng);
 })();
 window.__pousses = {classifyForest, geomContains, hostFactor, soilFactor, weatherParts, terrainParts, waterIndex, pointStats, blendWeather, SPECIES, W};
+
+/* Bouton de la version démo */
+(function(){ const b=document.getElementById("demobtn"), band=document.getElementById("demoband");
+  if(DEMO){ band.hidden=false; document.getElementById("demodate").textContent=new Date(DEMO+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}); b.textContent="Quitter la démo et revenir à aujourd’hui"; b.setAttribute("aria-pressed","true"); }
+  b.addEventListener("click",()=>{ try{ if(DEMO) localStorage.removeItem("demoDate"); else localStorage.setItem("demoDate","2026-10-25"); }catch(e){} location.reload(); });
+})();
 </script>
 </body>
 </html>
